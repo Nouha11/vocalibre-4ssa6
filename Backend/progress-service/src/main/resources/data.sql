@@ -4,23 +4,23 @@
 -- ============================================================
 
 -- ── Progressions ────────────────────────────────────────────
-INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_mise_a_jour)
+INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_miseajour)
 SELECT * FROM (SELECT 'apprenant-001', 'FR', 'B2', 'B1', '2026-10-01 09:00:00') AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM progression_apprenant WHERE apprenant_id = 'apprenant-001' AND langue = 'FR');
 
-INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_mise_a_jour)
+INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_miseajour)
 SELECT * FROM (SELECT 'apprenant-002', 'EN', 'C1', 'B2', '2026-10-05 10:00:00') AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM progression_apprenant WHERE apprenant_id = 'apprenant-002' AND langue = 'EN');
 
-INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_mise_a_jour)
+INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_miseajour)
 SELECT * FROM (SELECT 'apprenant-003', 'FR', 'C1', 'B2', '2026-10-10 11:00:00') AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM progression_apprenant WHERE apprenant_id = 'apprenant-003' AND langue = 'FR');
 
-INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_mise_a_jour)
+INSERT INTO progression_apprenant (apprenant_id, langue, niveau_cible, niveau_estime, derniere_miseajour)
 SELECT * FROM (SELECT 'apprenant-004', 'EN', 'B2', 'B1', '2026-10-15 08:30:00') AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM progression_apprenant WHERE apprenant_id = 'apprenant-004' AND langue = 'EN');
 
--- ── Indicateurs critères (liés aux progressions par ID) ─────
+-- ── Indicateurs critères ─────────────────────────────────────
 INSERT INTO indicateur_critere (critere, valeur, date_mesure, source_id, progression_id)
 SELECT * FROM (SELECT 'PRONONCIATION', 72.5, '2026-10-02 09:00:00', 'src-001', 1) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM indicateur_critere WHERE source_id = 'src-001');
