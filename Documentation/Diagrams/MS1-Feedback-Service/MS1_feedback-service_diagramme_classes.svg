@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="860" viewBox="0 0 1500 860" font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="arrowGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#777"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#2b6cb0"/></marker>
+    <marker id="arrowBlack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333"/></marker>
+  </defs>
+  <rect width="1500" height="860" fill="#ffffff"/>
+
+  <!-- Titre -->
+  <text x="750" y="30" text-anchor="middle" font-size="20" font-weight="bold">feedback-service (MS1) – Diagramme de classes</text>
+  <text x="750" y="53" text-anchor="middle" fill="#555" font-size="13">Base H2 · 1 entité métier · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers recording-service</text>
+
+  <!-- Keycloak (externe) -->
+  <rect x="40" y="85" width="310" height="86" fill="#f2f2f2" stroke="#888"/>
+  <line x1="40" y1="125" x2="350" y2="125" stroke="#888"/>
+  <text x="195" y="101" text-anchor="middle">«external · Keycloak»</text>
+  <text x="195" y="117" text-anchor="middle" font-weight="bold">Utilisateur (formateur)</text>
+  <text x="50" y="143">- sub (keycloakId) : String</text>
+  <text x="50" y="159">- email, mot de passe, rôles : jamais copiés</text>
+
+  <!-- recording-service (externe) -->
+  <rect x="1090" y="85" width="370" height="131" fill="#f2f2f2" stroke="#888"/>
+  <line x1="1090" y1="125" x2="1460" y2="125" stroke="#888"/>
+  <text x="1275" y="101" text-anchor="middle">«external · recording-service (MS3)»</text>
+  <text x="1275" y="117" text-anchor="middle" font-weight="bold">Enregistrement</text>
+  <text x="1100" y="143">- id : Long</text>
+  <text x="1100" y="158">- utilisateurId : Long · sujetId : Long</text>
+  <text x="1100" y="173">- dureeSecondes : Integer</text>
+  <text x="1100" y="188">- statut : UPLOADED | … | ANALYZED | FAILED</text>
+  <text x="1100" y="203">- dateCreation : LocalDateTime</text>
+
+  <!-- Entité Correction -->
+  <rect x="40" y="270" width="330" height="251" fill="#e8f0fb" stroke="#2d5b8a"/>
+  <rect x="40" y="270" width="330" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="205" y="286" text-anchor="middle" fill="#fff">«Entity»</text>
+  <text x="205" y="302" text-anchor="middle" fill="#fff" font-weight="bold">Correction</text>
+  <text x="50" y="328">- id : Long</text>
+  <text x="50" y="343">- enregistrementId : Long</text>
+  <text x="50" y="358">- formateurId : String</text>
+  <text x="50" y="373">- prononciation : Double  (0 à 20)</text>
+  <text x="50" y="388">- fluidite : Double</text>
+  <text x="50" y="403">- intonation : Double</text>
+  <text x="50" y="418">- lexique : Double</text>
+  <text x="50" y="433">- grammaire : Double</text>
+  <text x="50" y="448">- coherence : Double</text>
+  <text x="50" y="463">- noteGlobale : Double {moyenne calculée}</text>
+  <text x="50" y="478">- commentaireGeneral : String</text>
+  <text x="50" y="493">- dateCorrection : LocalDate {≤ aujourd'hui}</text>
+  <text x="50" y="508">- statut : StatutCorrection</text>
+  <text x="205" y="540" text-anchor="middle" font-style="italic" fill="#555" font-size="11">{unique (enregistrementId, formateurId)}</text>
+
+  <!-- Enumeration -->
+  <rect x="470" y="300" width="220" height="86" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="470" y="300" width="220" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="580" y="316" text-anchor="middle">«enumeration»</text>
+  <text x="580" y="332" text-anchor="middle" font-weight="bold">StatutCorrection</text>
+  <text x="480" y="358">BROUILLON</text>
+  <text x="480" y="373">VALIDEE</text>
+
+  <!-- RecordingClient -->
+  <rect x="1090" y="290" width="370" height="86" fill="#eaf2fb" stroke="#2b6cb0"/>
+  <line x1="1090" y1="330" x2="1460" y2="330" stroke="#2b6cb0"/>
+  <text x="1275" y="306" text-anchor="middle">«FeignClient · name = "recording-service"»</text>
+  <text x="1275" y="322" text-anchor="middle" font-weight="bold">RecordingClient</text>
+  <text x="1100" y="348">+ findById(id : Long) : EnregistrementDto</text>
+  <text x="1100" y="364" fill="#555">GET /api/enregistrements/{id}</text>
+
+  <!-- EnregistrementDto -->
+  <rect x="1090" y="470" width="370" height="161" fill="#f7f7f7" stroke="#888"/>
+  <line x1="1090" y1="510" x2="1460" y2="510" stroke="#888"/>
+  <text x="1275" y="486" text-anchor="middle">«record · DTO distant (JSON de recording-service)»</text>
+  <text x="1275" y="502" text-anchor="middle" font-weight="bold">EnregistrementDto</text>
+  <text x="1100" y="528">- id : Long</text>
+  <text x="1100" y="543">- utilisateurId : Long</text>
+  <text x="1100" y="558">- sujetId : Long</text>
+  <text x="1100" y="573">- nomFichier, cheminStockage : String</text>
+  <text x="1100" y="588">- dureeSecondes : Integer</text>
+  <text x="1100" y="603">- statut : String</text>
+  <text x="1100" y="618">- dateCreation : LocalDateTime</text>
+
+  <!-- CorrectionDetail -->
+  <rect x="470" y="470" width="300" height="76" fill="#f7f7f7" stroke="#888"/>
+  <line x1="470" y1="510" x2="770" y2="510" stroke="#888"/>
+  <text x="620" y="486" text-anchor="middle">«record · réponse de GET /{id}»</text>
+  <text x="620" y="502" text-anchor="middle" font-weight="bold">CorrectionDetail</text>
+  <text x="480" y="528">- correction : Correction</text>
+  <text x="480" y="543">- enregistrement : EnregistrementDto</text>
+
+  <!-- Requests -->
+  <rect x="470" y="640" width="300" height="106" fill="#f7f7f7" stroke="#888"/>
+  <line x1="470" y1="680" x2="770" y2="680" stroke="#888"/>
+  <text x="620" y="656" text-anchor="middle">«record · corps de POST»</text>
+  <text x="620" y="672" text-anchor="middle" font-weight="bold">CorrectionRequest</text>
+  <text x="480" y="698">- enregistrementId, formateurId</text>
+  <text x="480" y="713">- 6 notes : Double (0 à 20, @Valid)</text>
+  <text x="480" y="728">- commentaireGeneral : String</text>
+  <text x="480" y="743">- dateCorrection ?, statut ?</text>
+
+  <rect x="800" y="640" width="250" height="76" fill="#f7f7f7" stroke="#888"/>
+  <line x1="800" y1="680" x2="1050" y2="680" stroke="#888"/>
+  <text x="925" y="656" text-anchor="middle">«record · corps de PUT»</text>
+  <text x="925" y="672" text-anchor="middle" font-weight="bold">CorrectionUpdateRequest</text>
+  <text x="810" y="698">- notes, commentaire, date, statut</text>
+  <text x="810" y="713" fill="#555">(champs facultatifs)</text>
+
+  <!-- Liens -->
+  <!-- Correction -> Keycloak -->
+  <path d="M195,270 L195,171" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="205" y="225" fill="#555">formateurId</text>
+  <text x="170" y="262" fill="#555">0..*</text>
+  <text x="180" y="186" fill="#555">1</text>
+  <!-- Correction -> Enregistrement -->
+  <path d="M320,270 L320,245 L1275,245 L1275,216" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="700" y="238" fill="#555">enregistrementId (identifiant seul, pas de @ManyToOne)</text>
+  <text x="290" y="262" fill="#555">0..*</text>
+  <text x="1283" y="232" fill="#555">1</text>
+  <!-- Correction -> enum -->
+  <path d="M370,345 L470,345" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <!-- CorrectionDetail -> Correction / EnregistrementDto -->
+  <path d="M470,508 L370,508" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <path d="M770,530 L1090,530" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <text x="930" y="523" text-anchor="middle" fill="#555">contient</text>
+  <!-- RecordingClient -> Dto -->
+  <path d="M1275,376 L1275,470" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <text x="1283" y="428" fill="#555">renvoie</text>
+  <!-- RecordingClient -> recording (HTTP) -->
+  <path d="M1460,330 L1485,330 L1485,150 L1460,150" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <text x="1478" y="245" fill="#2b6cb0" font-size="11" transform="rotate(-90 1478 245)" text-anchor="middle">HTTP via Eureka (OpenFeign)</text>
+
+  <!-- Légende -->
+  <path d="M1090,680 L1440,680 L1460,700 L1460,840 L1090,840 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="1100" y="700" font-weight="bold">Légende</text>
+  <line x1="1100" y1="716" x2="1130" y2="716" stroke="#333"/><text x="1138" y="720">composition (records)</text>
+  <line x1="1100" y1="734" x2="1130" y2="734" stroke="#777" stroke-dasharray="6,4"/><text x="1138" y="738">référence par identifiant vers un autre service</text>
+  <line x1="1100" y1="752" x2="1130" y2="752" stroke="#d6a43a" stroke-dasharray="6,4"/><text x="1138" y="756" fill="#b7791f">utilise l'énumération</text>
+  <line x1="1100" y1="770" x2="1130" y2="770" stroke="#2b6cb0" stroke-dasharray="6,4"/><text x="1138" y="774" fill="#2b6cb0">appel synchrone OpenFeign</text>
+  <text x="1100" y="798" fill="#444" font-size="11">noteGlobale et dateCorrection sont complétées</text>
+  <text x="1100" y="812" fill="#444" font-size="11">automatiquement (@PrePersist / @PreUpdate).</text>
+  <text x="1100" y="826" fill="#444" font-size="11">Statut BROUILLON par défaut.</text>
+</svg>

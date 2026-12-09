@@ -26,10 +26,9 @@ import java.util.UUID;
  *
  * <p>Interactions synchrones (OpenFeign – ajoutées en S5-S7) :
  *   <ul>
- *     <li>progress-service  → GET /api/progression/apprenants/{id} (vérification du niveau)</li>
- *     <li>profile-service   → GET /api/profils/{keycloakId} (récupération du nom)</li>
+ *     <li>exam-service → GET /api/sessions?apprenantId= (épreuves validées et leurs notes, pour l'éligibilité)</li>
  *   </ul>
- * Pour la démo Validation 1, ces appels sont simulés (nom figé, niveau lu en base H2).
+ * Appel à implémenter (voir Documentation/Appels_Synchrones.txt) ; pour l'instant le niveau est lu en base H2.
  *
  * <p>Interaction asynchrone (RabbitMQ – ajoutée en S6) :
  *   L'événement exam.graded est consommé par {@code ExamGradedListener}
@@ -50,7 +49,7 @@ public class CertificationServiceImpl implements ICertificationService {
     @Transactional
     public AttestationResponse emettreAttestation(AttestationRequest request) {
 
-        // 1. Récupérer le dernier niveau estimé (sera fourni par OpenFeign/progress-service en S5)
+        // 1. Récupérer le dernier niveau estimé (lu en base H2)
         NiveauEstime niveauEstime = niveauEstimeRepo
                 .findFirstByApprenantIdAndLangueOrderByDateEstimationDesc(
                         request.apprenantId(), request.langue())
@@ -66,7 +65,7 @@ public class CertificationServiceImpl implements ICertificationService {
                 request.apprenantId(), niveauEstime.getNiveau(),
                 regle.getNoteMinimale(), regle.getNbSessionsMin());
 
-        // 3. Récupérer le nom (sera fourni par OpenFeign/profile-service en S5 ; nom figé pour démo)
+        // 3. Nom de l'apprenant (identité gérée par Keycloak ; nom figé pour la démo)
         String nomApprenant = "Apprenant-" + request.apprenantId();
 
         // 4. Générer le numéro et le code de vérification
