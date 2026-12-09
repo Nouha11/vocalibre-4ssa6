@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="800" viewBox="0 0 1500 800" font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="arrowGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#777"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#2b6cb0"/></marker>
+    <marker id="arrowBlack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333"/></marker>
+  </defs>
+  <rect width="1500" height="800" fill="#ffffff"/>
+  <text x="750" y="30" text-anchor="middle" font-size="20" font-weight="bold">objectif-service (MS6) – Diagramme de classes</text>
+  <text x="750" y="53" text-anchor="middle" fill="#555" font-size="13">Base MySQL · 1 entité métier · aucune clé étrangère vers un autre service · appels OpenFeign vers certification-service et content-service</text>
+
+  <!-- certification (externe) -->
+  <rect x="40" y="85" width="330" height="101" fill="#f2f2f2" stroke="#888"/>
+  <line x1="40" y1="125" x2="370" y2="125" stroke="#888"/>
+  <text x="205" y="101" text-anchor="middle">«external · certification-service (MS5)»</text>
+  <text x="205" y="117" text-anchor="middle" font-weight="bold">RegleValidation</text>
+  <text x="50" y="143">- id : Long · niveau : B1 | B2 | C1 | C2</text>
+  <text x="50" y="158">- noteMinimale : Double</text>
+  <text x="50" y="173">- nbSessionsMin : Integer</text>
+
+  <!-- content (externe) -->
+  <rect x="1090" y="85" width="370" height="101" fill="#f2f2f2" stroke="#888"/>
+  <line x1="1090" y1="125" x2="1460" y2="125" stroke="#888"/>
+  <text x="1275" y="101" text-anchor="middle">«external · content-service (MS2)»</text>
+  <text x="1275" y="117" text-anchor="middle" font-weight="bold">Parcours</text>
+  <text x="1100" y="143">- id : Long · titre, description : String</text>
+  <text x="1100" y="158">- langue : FR | EN</text>
+  <text x="1100" y="173">- niveau : B1 | B2 | C1 | C2</text>
+
+  <!-- Entité -->
+  <rect x="530" y="250" width="380" height="236" fill="#e8f0fb" stroke="#2d5b8a"/>
+  <rect x="530" y="250" width="380" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="720" y="266" text-anchor="middle" fill="#fff">«Entity»</text>
+  <text x="720" y="282" text-anchor="middle" fill="#fff" font-weight="bold">ObjectifCertification</text>
+  <text x="540" y="308">- id : Long</text>
+  <text x="540" y="323">- apprenantId : String (keycloakId)</text>
+  <text x="540" y="338">- certification : Certification</text>
+  <text x="540" y="353">- langue : Langue</text>
+  <text x="540" y="368">- niveauCible : NiveauCECRL</text>
+  <text x="540" y="383">- dateExamen : LocalDate {future}</text>
+  <text x="540" y="398">- parcoursId : Long</text>
+  <text x="540" y="413">- noteMinimaleRequise : Double {copie}</text>
+  <text x="540" y="428">- nbSessionsMinRequis : Integer {copie}</text>
+  <text x="540" y="443">- statut : StatutObjectif (EN_COURS par défaut)</text>
+  <text x="540" y="458">- dateCreation : LocalDate</text>
+  <text x="720" y="505" text-anchor="middle" font-style="italic" fill="#555" font-size="11">{un seul objectif EN_COURS par (apprenantId, certification)}</text>
+
+  <!-- Enums -->
+  <g>
+    <rect x="40" y="560" width="230" height="131" fill="#fff8e1" stroke="#d6b656"/><rect x="40" y="560" width="230" height="40" fill="#fff2cc" stroke="#d6b656"/>
+    <text x="155" y="576" text-anchor="middle">«enumeration»</text><text x="155" y="592" text-anchor="middle" font-weight="bold">Certification</text>
+    <text x="50" y="618">DELF, DALF, TCF  → langue FR</text><text x="50" y="633">CAMBRIDGE, IELTS, TOEFL → EN</text>
+    <text x="50" y="660" fill="#555" font-size="11">chaque valeur connaît sa langue</text><text x="50" y="675" fill="#555" font-size="11">(règle de cohérence, 400)</text>
+  </g>
+  <g>
+    <rect x="300" y="560" width="160" height="86" fill="#fff8e1" stroke="#d6b656"/><rect x="300" y="560" width="160" height="40" fill="#fff2cc" stroke="#d6b656"/>
+    <text x="380" y="576" text-anchor="middle">«enumeration»</text><text x="380" y="592" text-anchor="middle" font-weight="bold">Langue</text>
+    <text x="310" y="618">FR</text><text x="310" y="633">EN</text>
+  </g>
+  <g>
+    <rect x="490" y="560" width="160" height="116" fill="#fff8e1" stroke="#d6b656"/><rect x="490" y="560" width="160" height="40" fill="#fff2cc" stroke="#d6b656"/>
+    <text x="570" y="576" text-anchor="middle">«enumeration»</text><text x="570" y="592" text-anchor="middle" font-weight="bold">NiveauCECRL</text>
+    <text x="500" y="618">B1</text><text x="500" y="633">B2</text><text x="500" y="648">C1</text><text x="500" y="663">C2</text>
+  </g>
+  <g>
+    <rect x="680" y="560" width="190" height="101" fill="#fff8e1" stroke="#d6b656"/><rect x="680" y="560" width="190" height="40" fill="#fff2cc" stroke="#d6b656"/>
+    <text x="775" y="576" text-anchor="middle">«enumeration»</text><text x="775" y="592" text-anchor="middle" font-weight="bold">StatutObjectif</text>
+    <text x="690" y="618">EN_COURS</text><text x="690" y="633">ATTEINT</text><text x="690" y="648">ABANDONNE</text>
+  </g>
+
+  <!-- Clients Feign -->
+  <rect x="40" y="270" width="330" height="86" fill="#eaf2fb" stroke="#2b6cb0"/>
+  <line x1="40" y1="310" x2="370" y2="310" stroke="#2b6cb0"/>
+  <text x="205" y="286" text-anchor="middle">«FeignClient · name = "certification-service"»</text>
+  <text x="205" y="302" text-anchor="middle" font-weight="bold">CertificationClient</text>
+  <text x="50" y="328">+ findAllRegles() : List&lt;RegleDto&gt;</text>
+  <text x="50" y="344" fill="#555">GET /api/regles</text>
+
+  <rect x="1090" y="270" width="370" height="101" fill="#eaf2fb" stroke="#2b6cb0"/>
+  <line x1="1090" y1="310" x2="1460" y2="310" stroke="#2b6cb0"/>
+  <text x="1275" y="286" text-anchor="middle">«FeignClient · name = "content-service"»</text>
+  <text x="1275" y="302" text-anchor="middle" font-weight="bold">ContentClient</text>
+  <text x="1100" y="328">+ findParcours(langue, niveau) : List&lt;ParcoursDto&gt;</text>
+  <text x="1100" y="343">+ findParcoursById(id) : ParcoursDto</text>
+  <text x="1100" y="359" fill="#555">GET /api/parcours?langue=&amp;niveau= · /api/parcours/{id}</text>
+
+  <!-- ObjectifDetail -->
+  <rect x="1090" y="430" width="370" height="91" fill="#f7f7f7" stroke="#888"/>
+  <line x1="1090" y1="470" x2="1460" y2="470" stroke="#888"/>
+  <text x="1275" y="446" text-anchor="middle">«record · réponse de GET /{id}»</text>
+  <text x="1275" y="462" text-anchor="middle" font-weight="bold">ObjectifDetail</text>
+  <text x="1100" y="488">- objectif : ObjectifCertification</text>
+  <text x="1100" y="503">- regle : RegleDto · parcours : ParcoursDto</text>
+
+  <!-- Liens -->
+  <path d="M205,270 L205,186" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <text x="213" y="232" fill="#2b6cb0" font-size="11">HTTP via Eureka</text>
+  <path d="M1275,270 L1275,186" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <text x="1283" y="232" fill="#2b6cb0" font-size="11">HTTP via Eureka</text>
+  <path d="M680,250 L680,215 L1180,215 L1180,186" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="790" y="208" fill="#555">parcoursId (identifiant seul, pas de @ManyToOne)</text>
+  <path d="M600,250 L600,215 L300,215 L300,186" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="310" y="208" fill="#555">copie figée de la règle du niveau visé</text>
+  <path d="M1090,476 L910,420" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <text x="1000" y="438" fill="#555">contient</text>
+  <path d="M640,486 L640,520 L155,520 L155,558" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M680,486 L680,535 L380,535 L380,558" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M720,486 L720,540 L570,540 L570,558" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M775,486 L775,558" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+
+  <!-- Légende -->
+  <path d="M1090,580 L1440,580 L1460,600 L1460,770 L1090,770 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="1100" y="600" font-weight="bold">Légende</text>
+  <line x1="1100" y1="616" x2="1130" y2="616" stroke="#333"/><text x="1138" y="620">composition (records)</text>
+  <line x1="1100" y1="634" x2="1130" y2="634" stroke="#777" stroke-dasharray="6,4"/><text x="1138" y="638">référence par identifiant / copie locale</text>
+  <line x1="1100" y1="652" x2="1130" y2="652" stroke="#d6a43a" stroke-dasharray="6,4"/><text x="1138" y="656" fill="#b7791f">utilise l'énumération</text>
+  <line x1="1100" y1="670" x2="1130" y2="670" stroke="#2b6cb0" stroke-dasharray="6,4"/><text x="1138" y="674" fill="#2b6cb0">appel synchrone OpenFeign</text>
+  <text x="1100" y="698" fill="#444" font-size="11">Création : langue cohérente (400), date future (400),</text>
+  <text x="1100" y="712" fill="#444" font-size="11">règle existante (404), parcours existant (404),</text>
+  <text x="1100" y="726" fill="#444" font-size="11">un seul objectif EN_COURS (409),</text>
+  <text x="1100" y="740" fill="#444" font-size="11">service distant arrêté (503).</text>
+</svg>
