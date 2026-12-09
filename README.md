@@ -1,52 +1,77 @@
-# SpeakUp – Plateforme d'entraînement et d'évaluation de l'expression orale (FR / EN)
+# Vocalibre – Entraînement et évaluation de l'expression orale (FR / EN)
 
-Mini-projet AWD – Année universitaire 2026-2027 – ESPRIT
-Classe / groupe : 4 SSA 6 – Enseignante : Rim Douss
+Mini-projet AWD (MT-41) – 2026-2027 – ESPRIT – Classe 4 SSA 6 – Enseignante : Rim Doussi
 
 ## 1. Sujet
-Application web distribuée qui fait parler l'apprenant, analyse sa prise de parole par IA
-(transcription, prononciation, fluidité, intonation, lexique, grammaire, cohérence) et le prépare aux
-certifications alignées sur le CECRL (B1 → C2). Le formateur suit ses groupes et ajuste les notes.
-L'identité (identifiant, mot de passe, email, rôles) est gérée par **Keycloak** ; les services stockent
-uniquement les informations métier et référencent la personne par son `keycloakId`.
+Application web distribuée qui fait parler l'apprenant, analyse sa prise de parole par IA (transcription, prononciation,
+fluidité, intonation, lexique, grammaire, cohérence) et le prépare aux certifications CECRL (B1 → C2) en français et en anglais.
+Le formateur suit ses groupes, réécoute les enregistrements et ajuste les notes.
+
+L'identité (identifiant, mot de passe, email, rôles) est gérée par **Keycloak**. Les services ne stockent que les données métier
+et référencent chaque personne par son `keycloakId` (claim `sub` du JWT).
 
 ## 2. Équipe
 | Membre | GitHub | Microservice | Base | Lot commun |
 |---|---|---|---|---|
-| Étudiant 1 | [@Oumeyma Radhouani](https://github.com/oumeyma-radhouani) | MS1 `profile-service` | H2 | Keycloak + sécurité Gateway |
-| Étudiant 2 | [@Nourchene Khemiri](https://github.com/Nourchenekhemiri) | MS2 `content-service` | H2 | Eureka, Config Server, docker-compose |
-| Étudiant 3 | [@](https://github.com/oumeyma-radhouani) | MS3 `recording-service` | MySQL | MS commun : pipeline audio (STT) |
-| Étudiant 4 | [@](https://github.com/oumeyma-radhouani) | MS4 `exam-service` | MySQL | MS commun : scoring et feedback |
-| Étudiant 5 | [@](https://github.com/oumeyma-radhouani) | MS5 `certification-service` | H2 | Frontend apprenant |
-| Étudiant 6 | [@Nouha Hamrouni](https://github.com/Nouha11) | MS6 `progress-service` | MySQL | Frontend formateur / admin |
+| Oumeyma Radhouani | [@oumeyma-radhouani](https://github.com/oumeyma-radhouani) | MS1 `profile-service` | H2 | Keycloak + sécurité Gateway |
+| Mehdi Sghaier | [@mehdi-sg](https://github.com/mehdi-sg) | MS2 `content-service` | H2 | Eureka, Config Server, docker-compose |
+| Mohammed Tayssir Lamouri | [@tayssir20](https://github.com/tayssir20) | MS3 `recording-service` | MySQL | MS commun : pipeline audio (STT) |
+| Sarra Jemai | [@jemaisarah](https://github.com/jemaisarah) | MS4 `exam-service` | MySQL | MS commun : scoring et feedback |
+| Nourchene Khemiri | [@Nourchenekhemiri](https://github.com/Nourchenekhemiri) | MS5 `certification-service` | H2 | Frontend apprenant |
+| Nouha Hamrouni | [@Nouha11](https://github.com/Nouha11) | MS6 `progress-service` | MySQL | Frontend formateur / admin |
 | Groupe | | `analysis-service` (microservice commun) | MongoDB | |
 
 ## 3. Architecture
-Diagramme d'architecture globale : `Documentation/Diagrams/` (à ajouter).
-Infrastructure : API Gateway (Spring Cloud Gateway), Eureka, Config Server, Keycloak, RabbitMQ, MinIO, Docker Compose.
-Synchrone : OpenFeign (+ Resilience4j). Asynchrone : RabbitMQ (`audio.received`, `analysis.completed`, `exam.graded`, `user.deleted`).
+Diagramme global : `Documentation/Diagrams/`.
+
+- **Infrastructure :** Angular, API Gateway (Spring Cloud Gateway), Eureka, Config Server, Keycloak, RabbitMQ, MinIO, Docker Compose.
+- **Stack :** Java 17, Spring Boot 4.1, Spring Data JPA, springdoc-openapi, Maven. IA : Whisper, LanguageTool.
+- **Synchrone (OpenFeign + Resilience4j) :** `profile`→`content`, `recording`→`content`, `exam`→`content`, `certification`→`profile`, `progress`→`profile`, `profile`→Keycloak.
+- **Asynchrone (RabbitMQ) :** `audio.received`, `analysis.completed`, `exam.graded`, `level.estimated`, `user.deleted` (chacun avec un `eventId` pour l'idempotence).
 
 ## 4. Structure du dépôt
 ```
 Backend/          un projet par microservice + api-gateway, eureka-server, config-server
 Frontend/         application Angular
-Documentation/    Presentation/ · Diagrams/ · templates/ · Dossier_Technique_SpeakUp.docx
-scripts/          init-service.sh (génère le projet Spring Boot d'UN service)
-.github/          CODEOWNERS, modèles de Pull Request et de ticket
+Documentation/    Presentation/ · Diagrams/ · Dossier_Technique_SpeakUp.docx
 ```
 
-## 5. Lancement (état à la validation 1)
-Les projets des microservices sont créés ; la logique métier démarre à la séance 5.
+## 5. Lancement
+
+### Pré-requis
+- Java 17, Maven 3.9+
+- Node.js 18+ et Angular CLI (pour `Frontend/`)
+- Docker et Docker Compose
+- Un realm Keycloak exporté (`keycloak/realm-export.json`, à versionner par le responsable Keycloak/Gateway)
+
+### En local, service par service (développement)
 ```bash
-cd Backend/<service> && ./mvnw spring-boot:run      # Java 17
+# Infrastructure d'abord
+cd Backend/config-server   && mvn spring-boot:run &
+cd Backend/eureka-server   && mvn spring-boot:run &
+cd Backend/api-gateway     && mvn spring-boot:run &
+
+# Puis chaque microservice (exemple profile-service)
+cd Backend/profile-service && mvn spring-boot:run
 ```
-Le `docker-compose.yml` global sera ajouté en séance 9.
+Chaque service expose sa documentation Swagger sur `http://localhost:<port>/swagger-ui.html`
+et sa console H2 (si H2) sur `/h2-console`.
+
+### Avec Docker Compose (démo complète)
+```bash
+docker compose up --build
+```
+`docker-compose.yml` démarre dans l'ordre : Keycloak, Config Server, Eureka, RabbitMQ, MinIO,
+puis l'API Gateway, les 7 microservices et le frontend Angular.
+
+*(Section à affiner une fois `docker-compose.yml` finalisé par le binôme Config/Eureka/Compose — S9 du planning.)*
 
 ## 6. Gestion de projet et Git
-- Outil : GitHub Projects (Kanban) – **lien à compléter**
-- Règles de branches, commits et Pull Requests : voir `CONTRIBUTING.md`
+- Kanban : GitHub Projects — *lien à ajouter par le responsable de la gestion de projet dès sa création (voir §9/§10 du dossier technique)*
+- Branches `main` (protégée) / `develop` / `feature/<service>-<fonctionnalité>` ; fusion par Pull Request relue par un autre membre.
+- Commits : Conventional Commits (`feat`, `fix`, `docs`, `chore`), chacun depuis son propre compte.
 
-## 7. Données de démonstration et licences
-Corpus publics (Mozilla Common Voice – CC0, speechocean762 – CC BY 4.0, Multilingual LibriSpeech – CC BY 4.0),
-voix synthétiques, données générées (graine fixe) et enregistrements consentis de l'équipe.
-Aucun apprenant réel n'est enregistré. Citer les auteurs des corpus CC BY ; ne pas reproduire les sujets officiels.
+## 7. Données et licences
+Aucun apprenant réel n'est enregistré. Sources : Mozilla Common Voice (CC0), speechocean762 (CC BY 4.0),
+Multilingual LibriSpeech (CC BY 4.0), voix synthétiques Piper, données générées (Faker, graine fixe) et enregistrements
+consentis de l'équipe. Citer les auteurs des corpus CC BY ; ne pas reproduire les sujets officiels.
