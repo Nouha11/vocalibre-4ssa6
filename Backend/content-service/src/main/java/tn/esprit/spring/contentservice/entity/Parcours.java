@@ -38,7 +38,7 @@ public class Parcours {
     @Column(nullable = false, length = 2)
     private NiveauCECRL niveau;
 
-    /** keycloakId du formateur auteur (reference vers profile-service, pas de cle etrangere). */
+    /** keycloakId du formateur auteur (identite geree par Keycloak, pas de cle etrangere). */
     @Column(name = "auteur_id", length = 64)
     private String auteurId;
 

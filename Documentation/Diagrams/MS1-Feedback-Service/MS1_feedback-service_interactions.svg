@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker>
+    <marker id="aGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d69e2e"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="#fff"/>
+  <text x="600" y="30" text-anchor="middle" font-size="20" font-weight="bold">feedback-service (MS1) – Interactions avec les autres composants</text>
+  <text x="600" y="52" text-anchor="middle" fill="#555" font-size="13">Appels synchrones OpenFeign par le nom Eureka · aucune base partagée</text>
+
+  <!-- MS1 au centre -->
+  <rect x="450" y="250" width="300" height="120" rx="6" fill="#2d5b8a"/>
+  <text x="600" y="282" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">MS1 feedback-service</text>
+  <text x="600" y="302" text-anchor="middle" fill="#dbe7f5">port 8081 · H2 feedback_db</text>
+  <text x="600" y="322" text-anchor="middle" fill="#dbe7f5">CRUD /api/corrections</text>
+  <text x="600" y="342" text-anchor="middle" fill="#dbe7f5">correction d'un enregistrement par le formateur</text>
+
+  <!-- Gateway -->
+  <rect x="450" y="90" width="300" height="60" rx="6" fill="#e3e9f3" stroke="#888"/>
+  <text x="600" y="116" text-anchor="middle" font-weight="bold">API Gateway (8089)</text>
+  <text x="600" y="134" text-anchor="middle" font-size="11" fill="#444">/api/corrections/** → lb://feedback-service</text>
+  <line x1="600" y1="150" x2="600" y2="248" stroke="#888" marker-end="url(#aGrey)"/>
+  <text x="608" y="205" font-size="11" fill="#555">requêtes du frontend / Postman</text>
+
+  <!-- Eureka -->
+  <rect x="60" y="90" width="260" height="60" rx="6" fill="#f2f2f2" stroke="#888"/>
+  <text x="190" y="116" text-anchor="middle" font-weight="bold">Eureka Server (8761)</text>
+  <text x="190" y="134" text-anchor="middle" font-size="11" fill="#444">annuaire des services</text>
+  <path d="M450,270 L190,270 L190,152" fill="none" stroke="#888" stroke-dasharray="5,4" marker-end="url(#aGrey)"/>
+  <text x="200" y="262" font-size="11" fill="#555">register + heartbeat + fetch registry</text>
+
+  <!-- recording -->
+  <rect x="880" y="250" width="270" height="120" rx="6" fill="#eef2f7" stroke="#2b6cb0"/>
+  <text x="1015" y="282" text-anchor="middle" font-weight="bold">MS3 recording-service</text>
+  <text x="1015" y="302" text-anchor="middle" font-size="11" fill="#444">port 8085 · MySQL</text>
+  <text x="1015" y="322" text-anchor="middle" font-size="11" fill="#444">enregistrements audio</text>
+  <line x1="752" y1="300" x2="878" y2="300" stroke="#2b6cb0" stroke-width="2" marker-end="url(#aBlue)"/>
+  <text x="815" y="290" text-anchor="middle" font-size="11" fill="#2b6cb0" font-weight="bold">APPELLE (sync)</text>
+  <text x="815" y="318" text-anchor="middle" font-size="10" fill="#2b6cb0">GET /api/</text><text x="815" y="331" text-anchor="middle" font-size="10" fill="#2b6cb0">enregistrements/{id}</text>
+
+  <!-- exam -->
+  <rect x="60" y="420" width="290" height="120" rx="6" fill="#eef2f7" stroke="#2b6cb0"/>
+  <text x="205" y="452" text-anchor="middle" font-weight="bold">MS4 exam-service</text>
+  <text x="205" y="472" text-anchor="middle" font-size="11" fill="#444">port 8084 · MySQL</text>
+  <text x="205" y="492" text-anchor="middle" font-size="11" fill="#444">épreuves blanches et notes</text>
+  <path d="M350,480 L520,480 L520,372" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-dasharray="7,4" marker-end="url(#aBlue)"/>
+  <text x="360" y="472" font-size="11" fill="#2b6cb0" font-weight="bold">EST APPELÉ PAR (sync) – à faire</text>
+  <text x="360" y="500" font-size="10" fill="#2b6cb0">GET /api/corrections?enregistrementId=</text>
+  <text x="360" y="514" font-size="10" fill="#555">valider une note seulement si le formateur a corrigé</text>
+
+  <!-- Keycloak -->
+  <rect x="880" y="430" width="270" height="70" rx="6" fill="#f2f2f2" stroke="#888"/>
+  <text x="1015" y="458" text-anchor="middle" font-weight="bold">Keycloak</text>
+  <text x="1015" y="476" text-anchor="middle" font-size="11" fill="#444">identité du formateur (sub = formateurId)</text>
+  <path d="M700,372 L700,465 L878,465" fill="none" stroke="#d69e2e" stroke-dasharray="5,4" marker-end="url(#aOrange)"/>
+  <text x="708" y="455" font-size="11" fill="#b7791f">formateurId (référence)</text>
+
+  <!-- règles -->
+  <rect x="440" y="560" width="710" height="62" fill="#fff8e1" stroke="#d6b656"/>
+  <text x="455" y="580" font-weight="bold" font-size="12">Règles à la création d'une correction</text>
+  <text x="455" y="598" font-size="11">enregistrement inexistant → 404 · non analysé → 409 · déjà corrigé par ce formateur → 409 · note hors [0;20] ou date future → 400</text>
+  <text x="455" y="614" font-size="11">recording-service arrêté ou absent d'Eureka → 503 · JSON illisible → 502</text>
+</svg>

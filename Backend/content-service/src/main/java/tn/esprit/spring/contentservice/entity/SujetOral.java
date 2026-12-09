@@ -67,7 +67,7 @@ public class SujetOral {
     @Column(name = "categorie", length = 20)
     private Set<TypeErreur> competencesCiblees = new HashSet<>();
 
-    /** keycloakId du formateur auteur (reference vers profile-service). */
+    /** keycloakId du formateur auteur (identite geree par Keycloak). */
     @Column(name = "auteur_id", length = 64)
     private String auteurId;
 }

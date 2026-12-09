@@ -38,7 +38,7 @@ public class ParcoursController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Consulter un parcours et ses sujets dans l'ordre (appele par profile-service)")
+    @Operation(summary = "Consulter un parcours et ses sujets dans l'ordre (appele par objectif-service)")
     public Parcours trouver(@PathVariable Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcours " + id + " introuvable"));

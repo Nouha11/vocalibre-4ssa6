@@ -13,7 +13,7 @@ Catalogue pédagogique de Vocalibre : **parcours**, **banque de sujets d'oral** 
 
 ## 1. Responsabilités (contexte borné)
 - **Fait** : gérer le contenu rédigé par les formateurs (parcours, sujets, relances), tirer un sujet au sort, recommander des sujets.
-- **Ne fait pas** : analyser l'audio (analysis-service), noter un examen (exam-service), gérer les comptes (profile-service / Keycloak).
+- **Ne fait pas** : analyser l'audio (analysis-service), noter un examen (exam-service), gérer les comptes (Keycloak).
 
 ## 2. Base de données – pourquoi H2
 Contenu de faible volume, rédigé par les formateurs, relations simples (Parcours N-N SujetOral). H2 est embarqué : le service démarre seul, sans serveur de base, et un **script de seed versionné** (`data.sql`) recharge les mêmes sujets de démonstration à chaque démarrage. Limite assumée : en mémoire, les données sont perdues à l'arrêt – acceptable puisque le seed les recrée ; passage en mode fichier (`jdbc:h2:file:`) possible sans changer le code.
@@ -40,7 +40,7 @@ Diagramme : `Documentation/Diagrams/content-service/content-service-classes-comp
 |---|---|---|---|---|
 | GET | `/api/parcours?langue=&niveau=` | Lister / filtrer les parcours | tous | 200, 400, 401 |
 | POST | `/api/parcours` | Créer un parcours | FORMATEUR | 201 (+ `Location`), 400, 401, 403 |
-| GET | `/api/parcours/{id}` | Consulter un parcours et ses sujets (appelé par profile-service) | tous | 200, 401, 404 |
+| GET | `/api/parcours/{id}` | Consulter un parcours et ses sujets (appelé par objectif-service) | tous | 200, 401, 404 |
 | PUT | `/api/parcours/{id}` | Modifier un parcours (son auteur) | FORMATEUR | 200, 400, 401, 403, 404 |
 | GET | `/api/sujets?langue=&niveau=&type=` | Rechercher des sujets | tous | 200, 400, 401 |
 | GET | `/api/sujets/{id}` | Consulter un sujet (appelé par recording-service) | tous | 200, 401, 404 |
@@ -51,28 +51,29 @@ Diagramme : `Documentation/Diagrams/content-service/content-service-classes-comp
 401 = jeton absent ou invalide, 403 = rôle insuffisant (Keycloak, S8).
 `/recommandations` ne renvoie pas 404 pour un apprenant inconnu : content-service ne possède pas les apprenants. Sans erreur connue, il renvoie les sujets du niveau (200).
 
-## 5. Interactions — service amont
+## 5. Interactions
 
-content-service **n'appelle aucun autre service** : le graphe des appels synchrones reste sans cycle.
+content-service appelle **un seul** service, analysis-service (avec repli), et ne crée aucun cycle d'appels synchrones (carte complète : `Documentation/Appels_Synchrones.txt`).
 
 | Type | Partenaire | Données échangées | Justification |
 |---|---|---|---|
-| Appelé par (sync, OpenFeign) | profile-service | `GET /api/parcours/{id}` | Vérifier un parcours avant de l'affecter à un groupe |
+| Appelle (sync, OpenFeign) — à faire | analysis-service | `GET /api/analyses/apprenants/{id}/erreurs` | Recommander des sujets selon les erreurs de l'apprenant ; si analysis est indisponible : repli sur des recommandations génériques |
+| Appelé par (sync, OpenFeign) | objectif-service | `GET /api/parcours?langue=&niveau=`, `GET /api/parcours/{id}` | Rattacher un parcours de préparation à l'objectif de certification de l'apprenant |
 | Appelé par (sync, OpenFeign) | recording-service | `GET /api/sujets/{id}` | Vérifier le sujet d'un enregistrement |
 | Appelé par (sync, OpenFeign) | exam-service | `GET /api/sujets/aleatoire` | Tirer le sujet d'une épreuve blanche |
 | Consomme (async, RabbitMQ) | `analysis.completed` (analysis-service) | eventId, apprenantId, langue, niveauEstime, erreursParType | Mettre à jour la copie locale `ProfilErreurs` sans que l'apprenant attende |
-| Consomme (async, RabbitMQ) | `user.deleted` (profile-service) | eventId, userId | Droit à l'effacement : supprimer son `ProfilErreurs` ; anonymiser `auteurId` des contenus d'un formateur supprimé |
+| Consomme (async, RabbitMQ) | `user.deleted` (émetteur à redéfinir : profile-service a été supprimé) | eventId, userId | Droit à l'effacement : supprimer son `ProfilErreurs` ; anonymiser `auteurId` des contenus d'un formateur supprimé |
 
 **Moteur de recommandation (règles)** : pour l'apprenant et la langue demandés, prendre ses types d'erreur les plus fréquents dans `ProfilErreurs`, sélectionner les sujets de même langue et niveau dont `competencesCiblees` contient ce type, trier par nombre d'occurrences, garder les 5 premiers.
 
 **Idempotence** : avant de traiter un événement, vérifier si son `eventId` est dans `EvenementTraite` ; si oui, l'ignorer, sinon le traiter et l'enregistrer dans la même transaction.
 
 ## 6. Comportement en cas de panne
-- **Autre service indisponible** : aucun impact, content-service n'a aucun appel sortant.
+- **analysis-service indisponible** : repli, les recommandations sont calculées sur la dernière copie locale `ProfilErreurs`.
 - **RabbitMQ indisponible** : les recommandations restent calculées sur la dernière copie locale `ProfilErreurs` ; les événements, en files durables, sont consommés au redémarrage.
 - **Message en échec** (payload invalide, erreur répétée) : 3 tentatives puis **Dead Letter Queue**.
 - **Événement reçu deux fois** : `eventId` déjà présent dans `EvenementTraite` → ignoré.
-- **content-service lui-même en panne** : ses appelants appliquent leur repli (exam-service : sujet en cache ; recording-service : retry ×3 puis 503 ; profile-service : groupe créé sans parcours).
+- **content-service lui-même en panne** : ses appelants appliquent leur repli (exam-service : sujet en cache ; recording-service : retry ×3 puis 503 ; objectif-service : 503, l'objectif n'est pas créé).
 
 ## 7. Lancement
 ```bash
