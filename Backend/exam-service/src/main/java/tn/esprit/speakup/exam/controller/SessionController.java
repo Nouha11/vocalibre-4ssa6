@@ -3,19 +3,24 @@ package tn.esprit.speakup.exam.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.speakup.exam.model.SessionExamen;
-import tn.esprit.speakup.exam.model.NoteExamen;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import tn.esprit.speakup.exam.dto.SessionRequest;
+import tn.esprit.speakup.exam.dto.SessionResponse;
+import tn.esprit.speakup.exam.service.SessionService;
 
 @RestController
 @RequestMapping("/api/sessions")
+@RequiredArgsConstructor
 public class SessionController {
 
-    // 1. Démarrer une session d'examen (APPRENANT)
+    private final SessionService sessionService;
+
+    // 1. Démarrer une session d'examen (APPRENANT) -> appelle content-service
     @PostMapping
-    public ResponseEntity<String> creerSession(@RequestBody Object sessionRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED).body("Session creee avec succes");
+    public ResponseEntity<SessionResponse> creerSession(@Valid @RequestBody SessionRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(sessionService.creer(req));
     }
 
     // 2. Consulter l'état d'une session
@@ -24,13 +29,13 @@ public class SessionController {
         return ResponseEntity.ok("Details de la session " + id);
     }
 
-    // 3. Démarrer la préparation (Transition CREEE -> EN_PREPARATION)
+    // 3. Démarrer la préparation (CREEE -> EN_PREPARATION)
     @PostMapping("/{id}/preparation/start")
     public ResponseEntity<String> demarrerPreparation(@PathVariable Long id) {
         return ResponseEntity.ok("Preparation demarree");
     }
 
-    // 4. Démarrer le passage oral (Transition EN_PREPARATION -> EN_PASSAGE)
+    // 4. Démarrer le passage oral (EN_PREPARATION -> EN_PASSAGE)
     @PostMapping("/{id}/passage/start")
     public ResponseEntity<String> demarrerPassage(@PathVariable Long id) {
         return ResponseEntity.ok("Passage demarre");
