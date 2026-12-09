@@ -12,23 +12,51 @@ import java.util.Map;
 
 public interface IProgressionService {
 
-    // --- Progression ---
+    // --- Progression CRUD ---
+
+    ProgressionApprenant createProgression(ProgressionApprenant progression);
+
+    List<ProgressionApprenant> getAllProgressions();
+
+    ProgressionApprenant getProgressionById(Long id);
 
     ProgressionApprenant getProgression(String apprenantId, Langue langue);
 
-    List<IndicateurCritere> getCourbes(String apprenantId, Critere critere, LocalDateTime depuis);
+    ProgressionApprenant updateProgression(Long id, ProgressionApprenant progression);
 
-    List<ProgressionApprenant> getSyntheseGroupe(Long groupeId);
+    void deleteProgressionById(Long id);
 
     void deleteProgression(String apprenantId);
 
-    // --- Indicateurs ---
+    List<ProgressionApprenant> getSyntheseGroupe(Long groupeId);
+
+    List<IndicateurCritere> getCourbes(String apprenantId, Critere critere, LocalDateTime depuis);
+
+    // --- Indicateurs CRUD ---
+
+    IndicateurCritere createIndicateur(IndicateurCritere indicateur);
+
+    List<IndicateurCritere> getAllIndicateurs();
+
+    IndicateurCritere getIndicateurById(Long id);
+
+    IndicateurCritere updateIndicateur(Long id, IndicateurCritere indicateur);
+
+    void deleteIndicateur(Long id);
 
     List<IndicateurCritere> getIndicateurs(String apprenantId, Critere critere);
 
-    // --- Alertes ---
+    // --- Alertes CRUD ---
+
+    AlerteFormateur createAlerte(AlerteFormateur alerte);
 
     List<AlerteFormateur> getAlertes(Long groupeId, Boolean traitee);
+
+    AlerteFormateur getAlerteById(Long id);
+
+    AlerteFormateur updateAlerte(Long id, AlerteFormateur alerte);
+
+    void deleteAlerte(Long id);
 
     AlerteFormateur marquerAlertTraitee(Long alerteId);
 
