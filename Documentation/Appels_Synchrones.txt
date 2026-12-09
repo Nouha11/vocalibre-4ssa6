@@ -1,0 +1,71 @@
+VOCALIBRE - MICROSERVICES ET APPELS SYNCHRONES (OpenFeign)
+==========================================================
+
+LES MICROSERVICES
+-----------------
+MS1 feedback-service (8081) - Oumeyma
+    Le formateur corrige un enregistrement : notes par critere + commentaire.
+
+MS2 content-service (8082) - Mehdi
+    Catalogue : sujets d'oral, parcours, recommandations.
+
+MS3 recording-service (8085) - Tayssir
+    Enregistrements audio de l'apprenant et son consentement.
+
+MS4 exam-service (8084) - Sarra
+    Epreuves blanches (sessions d'examen) et leurs notes.
+
+MS5 certification-service (8087) - Nourchene
+    Regles de validation par niveau et attestations.
+
+MS6 objectif-service (8086) - Nouha
+    Objectif de certification de l'apprenant (ex. DELF B2 en juin).
+
+MS7 analysis-service (8083) - Groupe
+    Analyse IA de la prise de parole (service commun).
+
+
+LES APPELS
+----------
+feedback      -> recording       FAIT
+    Verifie que l'enregistrement existe et qu'il a ete analyse avant de le corriger.
+
+objectif      -> certification   FAIT
+    Recupere la regle du niveau vise (note minimale, nombre de sessions).
+
+objectif      -> content         FAIT
+    Rattache un parcours de preparation a l'objectif.
+
+exam          -> content         FAIT
+    Tire un sujet au sort pour demarrer une epreuve.
+
+exam          -> feedback        A FAIRE (Sarra)
+    Valide la note d'une epreuve seulement si le formateur l'a corrigee.
+
+recording     -> content         A FAIRE (Tayssir)
+    Verifie que le sujet existe avant d'enregistrer la reponse.
+
+certification -> exam            A FAIRE (Nourchene)
+    Delivre l'attestation seulement si l'apprenant a assez d'epreuves reussies.
+    (Sarra doit d'abord renvoyer la vraie liste des sessions sur GET /api/sessions?apprenantId=)
+
+content       -> analysis        A FAIRE (Mehdi)
+    Recommande des sujets selon les erreurs de l'apprenant.
+    (l'endpoint d'analysis est a creer)
+
+
+QUI APPELLE QUI
+---------------
+feedback      appelle recording               | appele par exam
+content       appelle analysis                | appele par exam, recording, objectif
+recording     appelle content                 | appele par feedback
+exam          appelle content, feedback       | appele par certification
+certification appelle exam                    | appele par objectif
+objectif      appelle certification, content  | (consommateur final)
+
+
+A RESPECTER DANS CHAQUE APPEL
+-----------------------------
+- Un DTO qui reprend le JSON du service appele.
+- Stocker seulement l'id de l'objet distant (pas de @ManyToOne).
+- Erreurs : introuvable 404, regle metier 409/400, service arrete 503.

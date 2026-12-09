@@ -7,8 +7,8 @@
   "variable": [ { "key": "gateway", "value": "http://localhost:8089" } ],
   "item": [
     {
-      "name": "profile-service - profil de l'utilisateur connecte",
-      "request": { "method": "GET", "url": "{{gateway}}/api/profils/me" },
+      "name": "feedback-service - liste des corrections",
+      "request": { "method": "GET", "url": "{{gateway}}/api/corrections" },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Statut 200', () => pm.response.to.have.status(200));"
       ] } }]
@@ -42,8 +42,8 @@
       ] } }]
     },
     {
-      "name": "progress-service - liste des alertes",
-      "request": { "method": "GET", "url": "{{gateway}}/api/alertes" },
+      "name": "objectif-service - liste des objectifs",
+      "request": { "method": "GET", "url": "{{gateway}}/api/objectifs" },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Statut 200', () => pm.response.to.have.status(200));"
       ] } }]

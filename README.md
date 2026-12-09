@@ -13,12 +13,12 @@ et référencent chaque personne par son `keycloakId` (claim `sub` du JWT).
 ## 2. Équipe
 | Membre | GitHub | Microservice | Base | Lot commun |
 |---|---|---|---|---|
-| Oumeyma Radhouani | [@oumeyma-radhouani](https://github.com/oumeyma-radhouani) | MS1 `profile-service` | H2 | Keycloak + sécurité Gateway |
+| Oumeyma Radhouani | [@oumeyma-radhouani](https://github.com/oumeyma-radhouani) | MS1 `feedback-service` (correction des enregistrements par le formateur) | H2 | Keycloak + sécurité Gateway |
 | Mehdi Sghaier | [@mehdi-sg](https://github.com/mehdi-sg) | MS2 `content-service` | H2 | Eureka, Config Server, docker-compose |
 | Mohammed Tayssir Lamouri | [@tayssir20](https://github.com/tayssir20) | MS3 `recording-service` | MySQL | MS commun : pipeline audio (STT) |
 | Sarra Jemai | [@jemaisarah](https://github.com/jemaisarah) | MS4 `exam-service` | MySQL | MS commun : scoring et feedback |
 | Nourchene Khemiri | [@Nourchenekhemiri](https://github.com/Nourchenekhemiri) | MS5 `certification-service` | H2 | Frontend apprenant |
-| Nouha Hamrouni | [@Nouha11](https://github.com/Nouha11) | MS6 `progress-service` | MySQL | Frontend formateur / admin |
+| Nouha Hamrouni | [@Nouha11](https://github.com/Nouha11) | MS6 `objectif-service` (objectifs de certification de l'apprenant) | MySQL | Frontend formateur / admin |
 | Groupe | | `analysis-service` (microservice commun) | MongoDB | |
 
 ## 3. Architecture
@@ -26,7 +26,7 @@ Diagramme global : `Documentation/Diagrams/`.
 
 - **Infrastructure :** Angular, API Gateway (Spring Cloud Gateway), Eureka, Config Server, Keycloak, RabbitMQ, MinIO, Docker Compose.
 - **Stack :** Java 17, Spring Boot 4.1, Spring Data JPA, springdoc-openapi, Maven. IA : Whisper, LanguageTool.
-- **Synchrone (OpenFeign + Resilience4j) :** `profile`→`content`, `recording`→`content`, `exam`→`content`, `certification`→`profile`, `progress`→`profile`, `profile`→Keycloak.
+- **Synchrone (OpenFeign, appel par le nom Eureka) :** `feedback`→`recording`, `recording`→`content`, `exam`→`content`, `exam`→`feedback`, `certification`→`exam`, `objectif`→`certification`, `objectif`→`content`, `content`→`analysis` (détail : `Documentation/Appels_Synchrones.txt`).
 - **Asynchrone (RabbitMQ) :** `audio.received`, `analysis.completed`, `exam.graded`, `level.estimated`, `user.deleted` (chacun avec un `eventId` pour l'idempotence).
 
 ## 4. Structure du dépôt
@@ -51,8 +51,8 @@ cd Backend/config-server   && mvn spring-boot:run &
 cd Backend/eureka-server   && mvn spring-boot:run &
 cd Backend/api-gateway     && mvn spring-boot:run &
 
-# Puis chaque microservice (exemple profile-service)
-cd Backend/profile-service && mvn spring-boot:run
+# Puis chaque microservice (exemple feedback-service)
+cd Backend/feedback-service && mvn spring-boot:run
 ```
 Chaque service expose sa documentation Swagger sur `http://localhost:<port>/swagger-ui.html`
 et sa console H2 (si H2) sur `/h2-console`.
