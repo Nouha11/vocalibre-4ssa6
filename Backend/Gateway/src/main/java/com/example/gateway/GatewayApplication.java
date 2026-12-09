@@ -19,8 +19,8 @@ public class GatewayApplication {
     public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
         return builder.routes()
                 // Partie 3 - Methode 1 : une route dynamique (lb:// = via Eureka) par microservice
-                .route("profile-service", r -> r.path("/api/profils/**", "/api/groupes/**")
-                        .uri("lb://profile-service"))
+                .route("feedback-service", r -> r.path("/api/corrections/**")
+                        .uri("lb://feedback-service"))
                 .route("content-service", r -> r.path("/api/parcours/**", "/api/sujets/**", "/api/recommandations/**")
                         .uri("lb://content-service"))
                 .route("recording-service", r -> r.path("/api/enregistrements/**", "/api/consentements/**", "/api/outbox/**")
@@ -29,14 +29,15 @@ public class GatewayApplication {
                         .uri("lb://exam-service"))
                 .route("certification-service", r -> r.path("/api/attestations/**", "/api/niveaux/**", "/api/regles/**")
                         .uri("lb://certification-service"))
-                .route("progress-service", r -> r.path("/api/progression/**", "/api/alertes/**",
-                                "/api/statistiques/**", "/api/indicateurs/**")
-                        .uri("lb://progress-service"))
+                .route("objectif-service", r -> r.path("/api/objectifs/**")
+                        .uri("lb://objectif-service"))
+                .route("analysis-service", r -> r.path("/api/analyses/**")
+                        .uri("lb://analysis-service"))
 
                 // Partie 4 : la doc OpenAPI de chaque microservice, exposee pour le Swagger unifie
-                .route("profile-service-docs", r -> r.path("/profile-service/v3/api-docs")
-                        .filters(f -> f.rewritePath("/profile-service/(?<path>.*)", "/${path}"))
-                        .uri("lb://profile-service"))
+                .route("feedback-service-docs", r -> r.path("/feedback-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/feedback-service/(?<path>.*)", "/${path}"))
+                        .uri("lb://feedback-service"))
                 .route("content-service-docs", r -> r.path("/content-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/content-service/(?<path>.*)", "/${path}"))
                         .uri("lb://content-service"))
@@ -50,9 +51,9 @@ public class GatewayApplication {
                 .route("certification-service-docs", r -> r.path("/certification-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/certification-service/v3/api-docs", "/api-docs"))
                         .uri("lb://certification-service"))
-                .route("progress-service-docs", r -> r.path("/progress-service/v3/api-docs")
-                        .filters(f -> f.rewritePath("/progress-service/(?<path>.*)", "/${path}"))
-                        .uri("lb://progress-service"))
+                .route("objectif-service-docs", r -> r.path("/objectif-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/objectif-service/(?<path>.*)", "/${path}"))
+                        .uri("lb://objectif-service"))
                 .build();
     }
 }
