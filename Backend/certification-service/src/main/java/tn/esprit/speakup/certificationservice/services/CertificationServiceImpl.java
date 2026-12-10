@@ -1,12 +1,15 @@
 package tn.esprit.speakup.certificationservice.services;
 
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.speakup.certificationservice.clients.ExamClient;
 import tn.esprit.speakup.certificationservice.dto.AttestationRequest;
 import tn.esprit.speakup.certificationservice.dto.AttestationResponse;
 import tn.esprit.speakup.certificationservice.dto.NiveauEstimeResponse;
+import tn.esprit.speakup.certificationservice.dto.SessionExamenDto;
 import tn.esprit.speakup.certificationservice.entities.Attestation;
 import tn.esprit.speakup.certificationservice.entities.NiveauEstime;
 import tn.esprit.speakup.certificationservice.entities.RegleValidation;
@@ -43,6 +46,7 @@ public class CertificationServiceImpl implements ICertificationService {
     private final AttestationRepository     attestationRepo;
     private final NiveauEstimeRepository    niveauEstimeRepo;
     private final RegleValidationRepository regleRepo;
+    private final ExamClient                examClient;
 
     // ── Attestations ──────────────────────────────────────────────────────────
 
@@ -57,10 +61,13 @@ public class CertificationServiceImpl implements ICertificationService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Aucun niveau estimé trouvé pour l'apprenant : " + request.apprenantId()));
 
-        // 2. Vérifier la règle d'éligibilité
+        // 2. Récupérer la règle d'éligibilité pour ce niveau
         RegleValidation regle = regleRepo.findByNiveau(niveauEstime.getNiveau())
                 .orElseThrow(() -> new IllegalStateException(
                         "Aucune règle définie pour le niveau : " + niveauEstime.getNiveau()));
+
+        // 3. Vérifier auprès de exam-service que l'apprenant a assez d'épreuves réussies
+        verifierEpreuvesReussies(request.apprenantId(), request.langue(), regle);
 
         log.info("Éligibilité validée – apprenant={} niveau={} règle={}pts/{}sessions",
                 request.apprenantId(), niveauEstime.getNiveau(),
@@ -161,6 +168,55 @@ public class CertificationServiceImpl implements ICertificationService {
         niveauEstimeRepo.save(ne);
         log.info("NiveauEstime mis à jour – apprenant={} langue={} niveau={} session={}",
                 apprenantId, langue, niveau, sessionId);
+    }
+
+    // ── Vérification exam-service ─────────────────────────────────────────────
+
+    private void verifierEpreuvesReussies(String apprenantId, Langue langue, RegleValidation regle) {
+        List<SessionExamenDto> sessions;
+        try {
+            sessions = examClient.getSessionsByApprenant(apprenantId);
+        } catch (FeignException ex) {
+            log.error("Erreur lors de l'appel à exam-service pour l'apprenant={} : {}",
+                    apprenantId, ex.getMessage());
+            throw new IllegalStateException(
+                    "Impossible de vérifier les épreuves auprès de exam-service pour l'apprenant : " + apprenantId,
+                    ex);
+        }
+
+        long nbEpreuvesReussies = (sessions == null ? List.<SessionExamenDto>of() : sessions)
+                .stream()
+                .filter(session -> isEpreuveReussie(session, langue, regle.getNoteMinimale()))
+                .count();
+
+        if (nbEpreuvesReussies < regle.getNbSessionsMin()) {
+            throw new IllegalStateException(String.format(
+                    "Éligibilité non atteinte pour %s (%s) : %d/%d épreuves réussies avec note >= %.1f",
+                    apprenantId,
+                    regle.getNiveau(),
+                    nbEpreuvesReussies,
+                    regle.getNbSessionsMin(),
+                    regle.getNoteMinimale()));
+        }
+    }
+
+    private boolean isEpreuveReussie(SessionExamenDto session, Langue langue, Double noteMinimale) {
+        if (session == null || session.noteExamen() == null) {
+            return false;
+        }
+        if (session.langue() != null && session.langue() != langue) {
+            return false;
+        }
+        if (Boolean.FALSE.equals(session.noteExamen().validee())) {
+            return false;
+        }
+        boolean statutValide = "VALIDEE".equalsIgnoreCase(session.statut());
+        boolean noteValidee = Boolean.TRUE.equals(session.noteExamen().validee());
+        if (!statutValide && !noteValidee) {
+            return false;
+        }
+        Double noteFinale = session.noteExamen().noteFinale();
+        return noteFinale != null && noteFinale >= noteMinimale;
     }
 
     // ── Mappers privés ────────────────────────────────────────────────────────

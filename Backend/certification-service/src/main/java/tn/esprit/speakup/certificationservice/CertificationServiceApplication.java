@@ -2,6 +2,8 @@ package tn.esprit.speakup.certificationservice;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /**
  * Point d'entrée de MS5 – certification-service.
@@ -17,6 +19,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *   Eureka Client, Config Client, OpenFeign, Resilience4j, Spring AMQP (RabbitMQ).
  */
 @SpringBootApplication
+@EnableDiscoveryClient
+@EnableFeignClients
 public class CertificationServiceApplication {
 
     public static void main(String[] args) {
