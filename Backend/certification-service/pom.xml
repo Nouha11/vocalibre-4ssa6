@@ -82,6 +82,12 @@
             <version>3.2.0</version>
         </dependency>
 
+        <!-- OpenFeign (appels synchrones inter-services via Eureka) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
         <!-- Tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
