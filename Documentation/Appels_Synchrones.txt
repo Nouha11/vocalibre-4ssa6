@@ -39,19 +39,27 @@ objectif      -> content         FAIT
 exam          -> content         FAIT
     Tire un sujet au sort pour demarrer une epreuve.
 
-exam          -> feedback        A FAIRE (Sarra)
-    Valide la note d'une epreuve seulement si le formateur l'a corrigee.
-
-recording     -> content         A FAIRE (Tayssir)
+recording     -> content         FAIT (Tayssir)
     Verifie que le sujet existe avant d'enregistrer la reponse.
+    (a corriger : renvoyer 503 si content est arrete, 404 si le sujet n'existe pas)
 
-certification -> exam            A FAIRE (Nourchene)
+exam          -> feedback        A FAIRE (Sarra)
+    GET /api/corrections?enregistrementId= (une seule correction par enregistrement)
+    Pour chaque etape de la session : lire la correction de l'enregistrement.
+    Une correction manquante ou non VALIDEE -> la note n'est pas validee (409).
+    Sinon noteAjusteeFormateur = moyenne des noteGlobale. feedback arrete -> 503.
+
+certification -> exam            A FINIR (Nourchene + Sarra)
     Delivre l'attestation seulement si l'apprenant a assez d'epreuves reussies.
-    (Sarra doit d'abord renvoyer la vraie liste des sessions sur GET /api/sessions?apprenantId=)
+    Client Feign fait. Sarra doit renvoyer la vraie liste des sessions sur
+    GET /api/sessions?apprenantId= ; exam arrete -> 503 (pas 422).
 
-content       -> analysis        A FAIRE (Mehdi)
+content       -> analysis        A FAIRE (Mehdi + groupe)
     Recommande des sujets selon les erreurs de l'apprenant.
-    (l'endpoint d'analysis est a creer)
+    Endpoint a creer dans analysis : GET /api/analyses/apprenants/{id}/erreurs
+    Repli : copie locale ProfilErreurs si analysis est arrete.
+    analysis n'appelle plus content (sinon cycle) : les infos du sujet arrivent
+    dans l'evenement audio.received.
 
 
 QUI APPELLE QUI
@@ -62,6 +70,7 @@ recording     appelle content                 | appele par feedback
 exam          appelle content, feedback       | appele par certification
 certification appelle exam                    | appele par objectif
 objectif      appelle certification, content  | (consommateur final)
+analysis      (n'appelle personne)            | appele par content
 
 
 A RESPECTER DANS CHAQUE APPEL

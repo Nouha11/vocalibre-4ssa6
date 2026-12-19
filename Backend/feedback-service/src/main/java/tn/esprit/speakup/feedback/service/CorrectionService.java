@@ -12,10 +12,13 @@ import tn.esprit.speakup.feedback.entity.Correction;
 import tn.esprit.speakup.feedback.exception.BadRequestException;
 import tn.esprit.speakup.feedback.exception.ConflictException;
 import tn.esprit.speakup.feedback.exception.ResourceNotFoundException;
+import tn.esprit.speakup.feedback.entity.enums.StatutCorrection;
+import tn.esprit.speakup.feedback.producer.CorrectionProducer;
 import tn.esprit.speakup.feedback.repository.CorrectionRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +26,7 @@ public class CorrectionService {
 
     private final CorrectionRepository repository;
     private final RecordingClient recordingClient;
+    private final CorrectionProducer correctionProducer;
 
     /** Liste des corrections, filtres facultatifs enregistrementId et formateurId. */
     public List<Correction> lister(Long enregistrementId, String formateurId) {
@@ -48,7 +52,7 @@ public class CorrectionService {
      * Creation d'une correction. Regles :
      * 1. l'enregistrement doit exister (appel RecordingClient), sinon 404 ;
      * 2. l'enregistrement doit avoir ete analyse (statut ANALYZED), sinon 409 ;
-     * 3. un formateur ne corrige qu'une fois le meme enregistrement, sinon 409 ;
+     * 3. un enregistrement n'est corrige qu'une seule fois (une seule note formateur par enregistrement), sinon 409 ;
      * 4. dateCorrection ne peut pas etre dans le futur, sinon 400 ;
      * (les notes doivent etre entre 0 et 20 : verifie par @Valid, sinon 400).
      */
@@ -64,9 +68,8 @@ public class CorrectionService {
         }
 
         // Regle 3
-        if (repository.existsByEnregistrementIdAndFormateurId(req.enregistrementId(), req.formateurId())) {
-            throw new ConflictException("Le formateur " + req.formateurId()
-                    + " a deja corrige l'enregistrement " + req.enregistrementId());
+        if (repository.existsByEnregistrementId(req.enregistrementId())) {
+            throw new ConflictException("L'enregistrement " + req.enregistrementId() + " a deja ete corrige");
         }
 
         // Regle 4
@@ -85,7 +88,17 @@ public class CorrectionService {
                 .dateCorrection(req.dateCorrection())
                 .statut(req.statut())
                 .build();
-        return repository.save(correction);
+
+        // Sauvegarde en H2
+        Correction savedCorrection = repository.save(correction);
+
+        // Publication asynchrone dans RabbitMQ (seulement si la correction est validee)
+        if (savedCorrection.getStatut() == StatutCorrection.VALIDEE) {
+            correctionProducer.envoyerNotification(construireMessage(savedCorrection));
+        }
+
+        // Reponse REST habituelle
+        return savedCorrection;
     }
 
     /** Modifier les notes, le commentaire, la date ou le statut (champs absents : inchanges). */
@@ -93,6 +106,7 @@ public class CorrectionService {
     public Correction modifier(Long id, CorrectionUpdateRequest req) {
         Correction c = trouver(id);
         verifierDate(req.dateCorrection());
+        boolean dejaValidee = c.getStatut() == StatutCorrection.VALIDEE;
 
         if (req.prononciation() != null) c.setPrononciation(req.prononciation());
         if (req.fluidite() != null) c.setFluidite(req.fluidite());
@@ -105,7 +119,26 @@ public class CorrectionService {
         }
         if (req.dateCorrection() != null) c.setDateCorrection(req.dateCorrection());
         if (req.statut() != null) c.setStatut(req.statut());
-        return repository.save(c);
+
+        // Sauvegarde en H2 (flush : noteGlobale est recalculee avant l'envoi)
+        Correction savedCorrection = repository.saveAndFlush(c);
+
+        // Publication asynchrone dans RabbitMQ quand la correction passe a VALIDEE
+        if (!dejaValidee && savedCorrection.getStatut() == StatutCorrection.VALIDEE) {
+            correctionProducer.envoyerNotification(construireMessage(savedCorrection));
+        }
+
+        return savedCorrection;
+    }
+
+    /** Message de l'evenement correction.validee : un String contenant un petit JSON. */
+    private String construireMessage(Correction c) {
+        return "{\"eventId\":\"" + UUID.randomUUID() + "\""
+                + ",\"correctionId\":" + c.getId()
+                + ",\"enregistrementId\":" + c.getEnregistrementId()
+                + ",\"formateurId\":\"" + c.getFormateurId() + "\""
+                + ",\"noteGlobale\":" + c.getNoteGlobale()
+                + "}";
     }
 
     @Transactional

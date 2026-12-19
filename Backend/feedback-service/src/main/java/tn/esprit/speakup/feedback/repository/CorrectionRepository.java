@@ -5,5 +5,5 @@ import tn.esprit.speakup.feedback.entity.Correction;
 
 public interface CorrectionRepository extends JpaRepository<Correction, Long> {
 
-    boolean existsByEnregistrementIdAndFormateurId(Long enregistrementId, String formateurId);
+    boolean existsByEnregistrementId(Long enregistrementId);
 }

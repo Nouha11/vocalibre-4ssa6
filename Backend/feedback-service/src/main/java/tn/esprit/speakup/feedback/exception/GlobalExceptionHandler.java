@@ -49,10 +49,10 @@ public class GlobalExceptionHandler {
         return corps(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    // Contrainte d'unicite (enregistrementId, formateurId) en cas de requetes simultanees
+    // Contrainte d'unicite (enregistrementId) en cas de requetes simultanees
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> unicite(DataIntegrityViolationException e) {
-        return corps(HttpStatus.CONFLICT, "Ce formateur a deja corrige cet enregistrement");
+        return corps(HttpStatus.CONFLICT, "Cet enregistrement a deja ete corrige");
     }
 
     @ExceptionHandler(BadRequestException.class)

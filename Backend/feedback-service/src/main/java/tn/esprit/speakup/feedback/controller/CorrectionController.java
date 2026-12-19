@@ -45,7 +45,7 @@ public class CorrectionController {
     @ApiResponse(responseCode = "201", description = "Correction creee")
     @ApiResponse(responseCode = "400", description = "Note hors [0;20], date future ou champ manquant")
     @ApiResponse(responseCode = "404", description = "Enregistrement introuvable")
-    @ApiResponse(responseCode = "409", description = "Enregistrement non analyse ou deja corrige par ce formateur")
+    @ApiResponse(responseCode = "409", description = "Enregistrement non analyse ou deja corrige")
     @ApiResponse(responseCode = "503", description = "recording-service indisponible")
     public ResponseEntity<Correction> creer(@Valid @RequestBody CorrectionRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.creer(req));

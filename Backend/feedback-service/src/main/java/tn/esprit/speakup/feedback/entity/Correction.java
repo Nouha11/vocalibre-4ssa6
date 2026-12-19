@@ -14,8 +14,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "correction",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_correction_enregistrement_formateur",
-                columnNames = {"enregistrementId", "formateurId"}))
+                name = "uk_correction_enregistrement",
+                columnNames = {"enregistrementId"}))
 @Getter
 @Setter
 @NoArgsConstructor
