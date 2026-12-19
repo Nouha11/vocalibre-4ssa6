@@ -40,7 +40,15 @@
 	</dependencyManagement>
 
 	<dependencies>
-
+		<!-- OpenFeign : communication synchrone entre microservices -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-openfeign</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-amqp</artifactId>
+		</dependency>
 		<!-- REST API -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
