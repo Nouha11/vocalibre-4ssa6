@@ -61,8 +61,7 @@ content-service appelle **un seul** service, analysis-service (avec repli), et n
 | Appelé par (sync, OpenFeign) | objectif-service | `GET /api/parcours?langue=&niveau=`, `GET /api/parcours/{id}` | Rattacher un parcours de préparation à l'objectif de certification de l'apprenant |
 | Appelé par (sync, OpenFeign) | recording-service | `GET /api/sujets/{id}` | Vérifier le sujet d'un enregistrement |
 | Appelé par (sync, OpenFeign) | exam-service | `GET /api/sujets/aleatoire` | Tirer le sujet d'une épreuve blanche |
-| Consomme (async, RabbitMQ) | `analysis.completed` (analysis-service) | eventId, apprenantId, langue, niveauEstime, erreursParType | Mettre à jour la copie locale `ProfilErreurs` sans que l'apprenant attende |
-| Consomme (async, RabbitMQ) | `user.deleted` (émetteur à redéfinir : profile-service a été supprimé) | eventId, userId | Droit à l'effacement : supprimer son `ProfilErreurs` ; anonymiser `auteurId` des contenus d'un formateur supprimé |
+| Consomme (async, RabbitMQ) | `analysis.completed` (analysis-service, queue `analysisCompletedContentQueue`) | eventId, apprenantId, langue, niveauEstime, erreursParType | Mettre à jour la copie locale `ProfilErreurs` sans que l'apprenant attende |
 
 **Moteur de recommandation (règles)** : pour l'apprenant et la langue demandés, prendre ses types d'erreur les plus fréquents dans `ProfilErreurs`, sélectionner les sujets de même langue et niveau dont `competencesCiblees` contient ce type, trier par nombre d'occurrences, garder les 5 premiers.
 

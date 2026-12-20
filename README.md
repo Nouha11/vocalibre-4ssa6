@@ -27,7 +27,7 @@ Diagramme global : `Documentation/Diagrams/`.
 - **Infrastructure :** Angular, API Gateway (Spring Cloud Gateway), Eureka, Config Server, Keycloak, RabbitMQ, MinIO, Docker Compose.
 - **Stack :** Java 17, Spring Boot 4.1, Spring Data JPA, springdoc-openapi, Maven. IA : Whisper, LanguageTool.
 - **Synchrone (OpenFeign, appel par le nom Eureka) :** `feedback`→`recording`, `recording`→`content`, `exam`→`content`, `exam`→`feedback`, `certification`→`exam`, `objectif`→`certification`, `objectif`→`content`, `content`→`analysis` (détail : `Documentation/Appels_Synchrones.txt`).
-- **Asynchrone (RabbitMQ) :** `audio.received`, `analysis.completed`, `exam.graded`, `level.estimated`, `user.deleted` (chacun avec un `eventId` pour l'idempotence).
+- **Asynchrone (RabbitMQ) :** `audio.received` (recording→analysis), `analysis.completed` (analysis→recording, content, exam), `correction.validee` (feedback→exam), `exam.graded` (exam→certification), `level.estimated` (certification→objectif), chacun avec un `eventId` pour l'idempotence (détail : `Documentation/Appels_Asynchrones.txt`).
 
 ## 4. Structure du dépôt
 ```
