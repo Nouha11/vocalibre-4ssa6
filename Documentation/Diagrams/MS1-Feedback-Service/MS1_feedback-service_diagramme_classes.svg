@@ -4,12 +4,13 @@
     <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
     <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#2b6cb0"/></marker>
     <marker id="arrowBlack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333"/></marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#b85450"/></marker>
   </defs>
   <rect width="1500" height="860" fill="#ffffff"/>
 
   <!-- Titre -->
   <text x="750" y="30" text-anchor="middle" font-size="20" font-weight="bold">feedback-service (MS1) – Diagramme de classes</text>
-  <text x="750" y="53" text-anchor="middle" fill="#555" font-size="13">Base H2 · 1 entité métier · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers recording-service</text>
+  <text x="750" y="53" text-anchor="middle" fill="#555" font-size="13">Base H2 · 1 entité métier · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers recording-service · publication RabbitMQ</text>
 
   <!-- Keycloak (externe) -->
   <rect x="40" y="85" width="310" height="86" fill="#f2f2f2" stroke="#888"/>
@@ -48,7 +49,7 @@
   <text x="50" y="478">- commentaireGeneral : String</text>
   <text x="50" y="493">- dateCorrection : LocalDate {≤ aujourd'hui}</text>
   <text x="50" y="508">- statut : StatutCorrection</text>
-  <text x="205" y="540" text-anchor="middle" font-style="italic" fill="#555" font-size="11">{unique (enregistrementId, formateurId)}</text>
+  <text x="205" y="540" text-anchor="middle" font-style="italic" fill="#555" font-size="11">{unique (enregistrementId) : une correction par enregistrement}</text>
 
   <!-- Enumeration -->
   <rect x="470" y="300" width="220" height="86" fill="#fff8e1" stroke="#d6b656"/>
@@ -128,14 +129,28 @@
   <path d="M1460,330 L1485,330 L1485,150 L1460,150" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
   <text x="1478" y="245" fill="#2b6cb0" font-size="11" transform="rotate(-90 1478 245)" text-anchor="middle">HTTP via Eureka (OpenFeign)</text>
 
+  <!-- Producteur RabbitMQ -->
+  <rect x="40" y="640" width="330" height="96" fill="#fdecea" stroke="#b85450"/>
+  <text x="205" y="658" text-anchor="middle" fill="#b85450">«Service · producteur RabbitMQ»</text>
+  <text x="205" y="674" text-anchor="middle" font-weight="bold">CorrectionProducer</text>
+  <line x1="40" y1="682" x2="370" y2="682" stroke="#b85450"/>
+  <text x="50" y="700">+ envoyerNotification(message : String)</text>
+  <text x="50" y="716" fill="#555">convertAndSend("correctionValideeQueue", json)</text>
+  <text x="50" y="730" fill="#555" font-size="11">→ exam-service (événement correction.validee)</text>
+  <path d="M80,548 L80,638" fill="none" stroke="#b85450" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
+  <text x="88" y="590" fill="#b85450" font-size="11">statut VALIDEE → publie</text>
+  <text x="88" y="604" fill="#b85450" font-size="11">{eventId, correctionId, enregistrementId,</text>
+  <text x="88" y="618" fill="#b85450" font-size="11">formateurId, noteGlobale}</text>
+
   <!-- Légende -->
-  <path d="M1090,680 L1440,680 L1460,700 L1460,840 L1090,840 Z" fill="#f7f7f7" stroke="#999"/>
-  <text x="1100" y="700" font-weight="bold">Légende</text>
-  <line x1="1100" y1="716" x2="1130" y2="716" stroke="#333"/><text x="1138" y="720">composition (records)</text>
-  <line x1="1100" y1="734" x2="1130" y2="734" stroke="#777" stroke-dasharray="6,4"/><text x="1138" y="738">référence par identifiant vers un autre service</text>
-  <line x1="1100" y1="752" x2="1130" y2="752" stroke="#d6a43a" stroke-dasharray="6,4"/><text x="1138" y="756" fill="#b7791f">utilise l'énumération</text>
-  <line x1="1100" y1="770" x2="1130" y2="770" stroke="#2b6cb0" stroke-dasharray="6,4"/><text x="1138" y="774" fill="#2b6cb0">appel synchrone OpenFeign</text>
-  <text x="1100" y="798" fill="#444" font-size="11">noteGlobale et dateCorrection sont complétées</text>
-  <text x="1100" y="812" fill="#444" font-size="11">automatiquement (@PrePersist / @PreUpdate).</text>
-  <text x="1100" y="826" fill="#444" font-size="11">Statut BROUILLON par défaut.</text>
+
+  <path d="M1090,672 L1440,672 L1460,692 L1460,852 L1090,852 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="1100" y="692" font-weight="bold">Légende</text>
+  <line x1="1100" y1="708" x2="1130" y2="708" stroke="#333"/><text x="1138" y="712">composition (records)</text>
+  <line x1="1100" y1="726" x2="1130" y2="726" stroke="#777" stroke-dasharray="6,4"/><text x="1138" y="730">référence par identifiant vers un autre service</text>
+  <line x1="1100" y1="744" x2="1130" y2="744" stroke="#d6a43a" stroke-dasharray="6,4"/><text x="1138" y="748" fill="#b7791f">utilise l'énumération</text>
+  <line x1="1100" y1="762" x2="1130" y2="762" stroke="#2b6cb0" stroke-dasharray="6,4"/><text x="1138" y="766" fill="#2b6cb0">appel synchrone OpenFeign</text><line x1="1100" y1="780" x2="1130" y2="780" stroke="#b85450" stroke-dasharray="6,4"/><text x="1138" y="784" fill="#b85450">publication asynchrone RabbitMQ</text>
+  <text x="1100" y="808" fill="#444" font-size="11">noteGlobale et dateCorrection sont complétées</text>
+  <text x="1100" y="822" fill="#444" font-size="11">automatiquement (@PrePersist / @PreUpdate).</text>
+  <text x="1100" y="836" fill="#444" font-size="11">Statut BROUILLON par défaut.</text>
 </svg>

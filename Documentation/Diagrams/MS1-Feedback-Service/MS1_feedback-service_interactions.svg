@@ -1,12 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="Arial, Helvetica, sans-serif" font-size="12">
   <defs>
     <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker>
     <marker id="aGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
     <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d69e2e"/></marker>
+    <marker id="aRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b85450"/></marker>
   </defs>
-  <rect width="1200" height="640" fill="#fff"/>
+  <rect width="1200" height="660" fill="#fff"/>
   <text x="600" y="30" text-anchor="middle" font-size="20" font-weight="bold">feedback-service (MS1) – Interactions avec les autres composants</text>
-  <text x="600" y="52" text-anchor="middle" fill="#555" font-size="13">Appels synchrones OpenFeign par le nom Eureka · aucune base partagée</text>
+  <text x="600" y="52" text-anchor="middle" fill="#555" font-size="13">Appels synchrones OpenFeign par le nom Eureka · événement asynchrone RabbitMQ · aucune base partagée</text>
 
   <!-- MS1 au centre -->
   <rect x="450" y="250" width="300" height="120" rx="6" fill="#2d5b8a"/>
@@ -48,7 +49,18 @@
   <text x="360" y="500" font-size="10" fill="#2b6cb0">GET /api/corrections?enregistrementId=</text>
   <text x="360" y="514" font-size="10" fill="#555">valider une note seulement si le formateur a corrigé</text>
 
+  <!-- RabbitMQ -->
+  <rect x="60" y="305" width="260" height="60" rx="6" fill="#f8cecc" stroke="#b85450"/>
+  <text x="190" y="330" text-anchor="middle" font-weight="bold">RabbitMQ (5672)</text>
+  <text x="190" y="348" text-anchor="middle" font-size="11" fill="#444">file correctionValideeQueue</text>
+  <line x1="450" y1="335" x2="322" y2="335" stroke="#b85450" stroke-width="2" stroke-dasharray="7,4" marker-end="url(#aRed)"/>
+  <text x="386" y="326" text-anchor="middle" font-size="10" fill="#b85450" font-weight="bold">PUBLIE (async)</text>
+  <text x="386" y="351" text-anchor="middle" font-size="10" fill="#b85450">correction.validee</text>
+  <line x1="190" y1="367" x2="190" y2="418" stroke="#b85450" stroke-width="2" stroke-dasharray="7,4" marker-end="url(#aRed)"/>
+  <text x="198" y="397" font-size="10" fill="#b85450">consommé par exam-service</text>
+
   <!-- Keycloak -->
+
   <rect x="880" y="430" width="270" height="70" rx="6" fill="#f2f2f2" stroke="#888"/>
   <text x="1015" y="458" text-anchor="middle" font-weight="bold">Keycloak</text>
   <text x="1015" y="476" text-anchor="middle" font-size="11" fill="#444">identité du formateur (sub = formateurId)</text>
@@ -56,8 +68,9 @@
   <text x="708" y="455" font-size="11" fill="#b7791f">formateurId (référence)</text>
 
   <!-- règles -->
-  <rect x="440" y="560" width="710" height="62" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="440" y="560" width="710" height="80" fill="#fff8e1" stroke="#d6b656"/>
   <text x="455" y="580" font-weight="bold" font-size="12">Règles à la création d'une correction</text>
-  <text x="455" y="598" font-size="11">enregistrement inexistant → 404 · non analysé → 409 · déjà corrigé par ce formateur → 409 · note hors [0;20] ou date future → 400</text>
+  <text x="455" y="598" font-size="11">enregistrement inexistant → 404 · non analysé → 409 · enregistrement déjà corrigé → 409 · note hors [0;20] ou date future → 400</text>
   <text x="455" y="614" font-size="11">recording-service arrêté ou absent d'Eureka → 503 · JSON illisible → 502</text>
+  <text x="455" y="630" font-size="11">passage au statut VALIDEE → message correction.validee {eventId, correctionId, enregistrementId, formateurId, noteGlobale}</text>
 </svg>

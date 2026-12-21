@@ -52,7 +52,7 @@
   <line x1="998" y1="375" x2="697" y2="375" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#rBlue)"/>
   <text x="850" y="369" text-anchor="middle" font-size="11" fill="#2b6cb0">5a. 200 {id, statut, dureeSecondes…} → EnregistrementDto</text>
   <rect x="700" y="388" width="320" height="24" fill="#fff8e1" stroke="#d6b656"/>
-  <text x="860" y="404" text-anchor="middle" font-size="11">6a. déjà corrigé par ce formateur ? → 409 ; date future ? → 400</text>
+  <text x="860" y="404" text-anchor="middle" font-size="11">6a. enregistrement déjà corrigé ? → 409 ; date future ? → 400</text>
   <line x1="695" y1="432" x2="1268" y2="432" stroke="#222" marker-end="url(#a)"/>
   <text x="985" y="426" text-anchor="middle" font-size="11">7a. INSERT correction (noteGlobale calculée, statut BROUILLON)</text>
 
