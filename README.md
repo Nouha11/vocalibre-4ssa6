@@ -31,7 +31,7 @@ Diagramme global : `Documentation/Diagrams/Global/architecture_globale.png` (un 
 
 ## 4. Structure du dépôt
 ```
-Backend/          un projet par microservice + api-gateway, eureka-server, config-server
+Backend/          un projet par microservice + Eureka (8761), Gateway (8089), admin-server (8088), config-server (à venir)
 Frontend/         application Angular
 Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · Appels_Asynchrones.txt
                   Diagrams/ (Global/ + un dossier par microservice) · Postman/ · Presentation/
@@ -40,7 +40,8 @@ Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · App
 ## 5. Lancement
 
 ### Pré-requis
-- Java 17, Maven 3.9+
+- Java 17, Maven 3.9+ (Gradle via `gradlew` pour content-service et objectif-service)
+- RabbitMQ (5672) pour les événements asynchrones, MySQL pour recording, exam et objectif
 - Node.js 18+ et Angular CLI (pour `Frontend/`)
 - Docker et Docker Compose
 - Un realm Keycloak exporté (`keycloak/realm-export.json`, à versionner par le responsable Keycloak/Gateway)
@@ -48,12 +49,13 @@ Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · App
 ### En local, service par service (développement)
 ```bash
 # Infrastructure d'abord
-cd Backend/config-server   && mvn spring-boot:run &
-cd Backend/eureka-server   && mvn spring-boot:run &
-cd Backend/api-gateway     && mvn spring-boot:run &
+cd Backend/Eureka        && mvn spring-boot:run   # 8761
+cd Backend/Gateway       && mvn spring-boot:run   # 8089
+cd Backend/admin-server  && mvn spring-boot:run   # 8088 (Spring Boot Admin)
 
-# Puis chaque microservice (exemple feedback-service)
-cd Backend/feedback-service && mvn spring-boot:run
+# Puis chaque microservice
+cd Backend/feedback-service && mvn spring-boot:run   # projets Maven
+cd Backend/content-service  && ./gradlew bootRun     # projets Gradle (content, objectif)
 ```
 Chaque service expose sa documentation Swagger sur `http://localhost:<port>/swagger-ui.html`
 et sa console H2 (si H2) sur `/h2-console`.
