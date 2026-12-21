@@ -49,6 +49,25 @@ public class GlobalExceptionHandler {
         return corps(HttpStatus.BAD_GATEWAY, "Erreur inattendue de content-service");
     }
 
+    // ---------- Erreurs métier de exam-service ----------
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> introuvable(ResourceNotFoundException e) {
+        return corps(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    // ex. correction manquante ou pas encore VALIDEE
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<Map<String, Object>> conflit(ConflictException e) {
+        return corps(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    // ex. feedback-service arrêté
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> serviceArrete(ServiceIndisponibleException e) {
+        return corps(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     // ---------- Erreurs de la requête reçue par exam-service ----------
 
     // @Valid : champ manquant (apprenantId vide, langue null...)

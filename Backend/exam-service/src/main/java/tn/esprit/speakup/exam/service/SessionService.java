@@ -4,12 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import tn.esprit.speakup.exam.client.ContentClient;
+import tn.esprit.speakup.exam.dto.ReponseRequest;
+import tn.esprit.speakup.exam.dto.SessionDto;
 import tn.esprit.speakup.exam.dto.SessionRequest;
 import tn.esprit.speakup.exam.dto.SessionResponse;
 import tn.esprit.speakup.exam.dto.SujetDto;
+import tn.esprit.speakup.exam.exception.ConflictException;
+import tn.esprit.speakup.exam.exception.ResourceNotFoundException;
 import tn.esprit.speakup.exam.model.EtapeSession;
 import tn.esprit.speakup.exam.model.SessionExamen;
 import tn.esprit.speakup.exam.model.enums.StatutSession;
@@ -52,5 +57,41 @@ public class SessionService {
         // 4. Sauvegarde (cascade ALL : les étapes sont enregistrées avec la session)
         SessionExamen saved = repository.save(session);
         return new SessionResponse(saved.getId(), saved.getStatut(), sujet);
+    }
+
+    // Historique d'un apprenant (appelé par certification-service), ou toutes les sessions
+    @Transactional(readOnly = true)
+    public List<SessionDto> lister(String apprenantId) {
+        List<SessionExamen> sessions = apprenantId == null
+                ? repository.findAll()
+                : repository.findByApprenantId(apprenantId);
+        return sessions.stream().map(SessionDto::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SessionDto detail(Long id) {
+        return SessionDto.from(trouver(id));
+    }
+
+    // Rattache l'enregistrement (recording-service) à une étape de la session
+    @Transactional
+    public SessionDto associerReponse(Long sessionId, ReponseRequest req) {
+        SessionExamen session = trouver(sessionId);
+        EtapeSession etape = session.getEtapes().stream()
+                .filter(e -> e.getOrdre() == req.ordre())
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Question " + req.ordre() + " introuvable dans la session " + sessionId));
+        if (etape.getEnregistrementId() != null) {
+            throw new ConflictException("L'étape " + etape.getOrdre() + " a déjà un enregistrement");
+        }
+        etape.setEnregistrementId(req.enregistrementId());
+        session.setStatut(StatutSession.EN_ANALYSE); // l'analyse IA arrivera par analysis.completed
+        return SessionDto.from(repository.save(session));
+    }
+
+    private SessionExamen trouver(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Session " + id + " introuvable"));
     }
 }
