@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Atelier API Gateway",
-    "description": "Atelier 6 - Partie 4 : une requete GET par microservice, passant par la Gateway (port 8089).",
+    "name": "Vocalibre API Gateway",
+    "description": "Une requete GET par microservice, passant par la Gateway (port 8089) qui route vers le service par son nom Eureka.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [ { "key": "gateway", "value": "http://localhost:8089" } ],
@@ -44,6 +44,13 @@
     {
       "name": "objectif-service - liste des objectifs",
       "request": { "method": "GET", "url": "{{gateway}}/api/objectifs" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "analysis-service - sujet analyse (appel vers content-service)",
+      "request": { "method": "GET", "url": "{{gateway}}/api/analyses/sujet/1" },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Statut 200', () => pm.response.to.have.status(200));"
       ] } }]

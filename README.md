@@ -22,7 +22,7 @@ et référencent chaque personne par son `keycloakId` (claim `sub` du JWT).
 | Groupe | | `analysis-service` (microservice commun) | MongoDB | |
 
 ## 3. Architecture
-Diagramme global : `Documentation/Diagrams/`.
+Diagramme global : `Documentation/Diagrams/Global/architecture_globale.png` (un dossier par microservice dans `Documentation/Diagrams/`).
 
 - **Infrastructure :** Angular, API Gateway (Spring Cloud Gateway), Eureka, Config Server, Keycloak, RabbitMQ, MinIO, Docker Compose.
 - **Stack :** Java 17, Spring Boot 4.1, Spring Data JPA, springdoc-openapi, Maven. IA : Whisper, LanguageTool.
@@ -33,7 +33,8 @@ Diagramme global : `Documentation/Diagrams/`.
 ```
 Backend/          un projet par microservice + api-gateway, eureka-server, config-server
 Frontend/         application Angular
-Documentation/    Presentation/ · Diagrams/ · Dossier_Technique_SpeakUp.docx
+Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · Appels_Asynchrones.txt
+                  Diagrams/ (Global/ + un dossier par microservice) · Postman/ · Presentation/
 ```
 
 ## 5. Lancement

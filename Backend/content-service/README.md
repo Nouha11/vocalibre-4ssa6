@@ -19,7 +19,7 @@ Catalogue pédagogique de Vocalibre : **parcours**, **banque de sujets d'oral** 
 Contenu de faible volume, rédigé par les formateurs, relations simples (Parcours N-N SujetOral). H2 est embarqué : le service démarre seul, sans serveur de base, et un **script de seed versionné** (`data.sql`) recharge les mêmes sujets de démonstration à chaque démarrage. Limite assumée : en mémoire, les données sont perdues à l'arrêt – acceptable puisque le seed les recrée ; passage en mode fichier (`jdbc:h2:file:`) possible sans changer le code.
 
 ## 3. Entités
-Diagramme : `Documentation/Diagrams/content-service/content-service-classes-complet.png`.
+Diagramme : `Documentation/Diagrams/MS2-Content-Service/MS2_content-service_diagramme_classes.png`.
 
 | Entité | Attributs | Relations |
 |---|---|---|
