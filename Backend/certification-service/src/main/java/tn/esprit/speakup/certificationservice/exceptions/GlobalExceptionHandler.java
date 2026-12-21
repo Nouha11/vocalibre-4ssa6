@@ -1,5 +1,7 @@
 package tn.esprit.speakup.certificationservice.exceptions;
 
+import feign.FeignException;
+import feign.RetryableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,6 +27,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException ex) {
         return buildError(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> handleServiceIndisponible(ServiceIndisponibleException ex) {
+        return buildError(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<Map<String, Object>> handleFeignUnavailable(FeignException ex) {
+        return buildError(HttpStatus.SERVICE_UNAVAILABLE, "exam-service indisponible : " + ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
