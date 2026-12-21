@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="880" viewBox="0 0 1500 880" font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="arrowGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#777"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#2b6cb0"/></marker>
+    <marker id="arrowBlack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333"/></marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#b85450"/></marker>
+  </defs>
+  <rect width="1500" height="880" fill="#ffffff"/>
+  <text x="750" y="30" font-size="20" font-weight="bold" text-anchor="middle">recording-service (MS3) – Diagramme de classes</text>
+  <text x="750" y="53" fill="#555" font-size="13" text-anchor="middle">Base MySQL · 3 entités · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers content-service · événement audio.received (Outbox + RabbitMQ)</text>
+  <rect x="420" y="85" width="330" height="82" fill="#f2f2f2" stroke="#888"/>
+  <rect x="420" y="85" width="330" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="585" y="101" fill="#555" text-anchor="middle">«external · Keycloak»</text>
+  <text x="585" y="117" fill="#000" font-weight="bold" text-anchor="middle">Apprenant</text>
+  <text x="430" y="143" fill="#000">- identifiant de l'apprenant (jamais copié)</text>
+  <rect x="1090" y="85" width="370" height="97" fill="#f2f2f2" stroke="#888"/>
+  <rect x="1090" y="85" width="370" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="1275" y="101" fill="#555" text-anchor="middle">«external · content-service (MS2)»</text>
+  <text x="1275" y="117" fill="#000" font-weight="bold" text-anchor="middle">SujetOral</text>
+  <text x="1100" y="143" fill="#000">- id : Long · intitule, theme : String</text>
+  <text x="1100" y="158" fill="#000">- langue · niveau · typeTache</text>
+  <rect x="420" y="240" width="330" height="187" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="420" y="240" width="330" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="585" y="256" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="585" y="272" fill="#fff" font-weight="bold" text-anchor="middle">Enregistrement</text>
+  <text x="430" y="298" fill="#000">- id : Long</text>
+  <text x="430" y="313" fill="#000">- utilisateurId : Long</text>
+  <text x="430" y="328" fill="#000">- sujetId : Long</text>
+  <text x="430" y="343" fill="#000">- nomFichier : String</text>
+  <text x="430" y="358" fill="#000">- cheminStockage : String</text>
+  <text x="430" y="373" fill="#000">- dureeSecondes : Integer</text>
+  <text x="430" y="388" fill="#000">- statut : StatutEnregistrement {UPLOADED par défaut}</text>
+  <text x="430" y="403" fill="#000">- dateCreation : LocalDateTime {@PrePersist}</text>
+  <rect x="40" y="240" width="300" height="142" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="40" y="240" width="300" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="190" y="256" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="190" y="272" fill="#fff" font-weight="bold" text-anchor="middle">ConsentementAudio</text>
+  <text x="50" y="298" fill="#000">- id : Long</text>
+  <text x="50" y="313" fill="#000">- enregistrement : Enregistrement</text>
+  <text x="50" y="328" fill="#000">- accepte : Boolean</text>
+  <text x="50" y="343" fill="#000">- dateConsentement : LocalDateTime</text>
+  <text x="50" y="358" fill="#000">- versionPolitique : String</text>
+  <text x="190" y="400" fill="#555" font-size="11" font-style="italic" text-anchor="middle">{@OneToOne · enregistrement_id unique}</text>
+  <rect x="820" y="240" width="220" height="142" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="820" y="240" width="220" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="930" y="256" fill="#555" text-anchor="middle">«enumeration»</text>
+  <text x="930" y="272" fill="#000" font-weight="bold" text-anchor="middle">StatutEnregistrement</text>
+  <text x="830" y="298" fill="#000">UPLOADED</text>
+  <text x="830" y="313" fill="#000">PENDING_ANALYSIS</text>
+  <text x="830" y="328" fill="#000">ANALYZING</text>
+  <text x="830" y="343" fill="#000">ANALYZED</text>
+  <text x="830" y="358" fill="#000">FAILED</text>
+  <rect x="420" y="510" width="330" height="172" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="420" y="510" width="330" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="585" y="526" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="585" y="542" fill="#fff" font-weight="bold" text-anchor="middle">EvenementOutbox</text>
+  <text x="430" y="568" fill="#000">- id : Long</text>
+  <text x="430" y="583" fill="#000">- aggregateId : Long</text>
+  <text x="430" y="598" fill="#000">- typeEvenement : String {"audio.received"}</text>
+  <text x="430" y="613" fill="#000">- payload : String (JSON)</text>
+  <text x="430" y="628" fill="#000">- statut : StatutEvenement {PENDING par défaut}</text>
+  <text x="430" y="643" fill="#000">- dateCreation : LocalDateTime</text>
+  <text x="430" y="658" fill="#000">- datePublication : LocalDateTime</text>
+  <text x="585" y="700" fill="#555" font-size="11" font-style="italic" text-anchor="middle">{créé dans la même transaction que l'enregistrement}</text>
+  <rect x="820" y="530" width="220" height="112" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="820" y="530" width="220" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="930" y="546" fill="#555" text-anchor="middle">«enumeration»</text>
+  <text x="930" y="562" fill="#000" font-weight="bold" text-anchor="middle">StatutEvenement</text>
+  <text x="830" y="588" fill="#000">PENDING</text>
+  <text x="830" y="603" fill="#000">PUBLISHED</text>
+  <text x="830" y="618" fill="#000">FAILED</text>
+  <rect x="40" y="510" width="300" height="142" fill="#fdecea" stroke="#b85450"/>
+  <rect x="40" y="510" width="300" height="40" fill="#fdecea" stroke="#b85450"/>
+  <text x="190" y="526" fill="#b85450" text-anchor="middle">«Component · producteur RabbitMQ»</text>
+  <text x="190" y="542" fill="#000" font-weight="bold" text-anchor="middle">EvenementOutboxPublisher</text>
+  <text x="50" y="568" fill="#000">+ publierEvenementsEnAttente()</text>
+  <text x="50" y="583" fill="#555">@Scheduled(fixedDelay = 5000)</text>
+  <text x="50" y="598" fill="#555">convertAndSend("vocalibre.exchange",</text>
+  <text x="50" y="613" fill="#555">   "audio.received", payload)</text>
+  <text x="50" y="628" fill="#555">ack du broker → statut PUBLISHED</text>
+  <rect x="40" y="700" width="300" height="97" fill="#fdecea" stroke="#b85450"/>
+  <rect x="40" y="700" width="300" height="40" fill="#fdecea" stroke="#b85450"/>
+  <text x="190" y="716" fill="#b85450" text-anchor="middle">«broker»</text>
+  <text x="190" y="732" fill="#000" font-weight="bold" text-anchor="middle">RabbitMQ</text>
+  <text x="50" y="758" fill="#000">file audio.received.queue</text>
+  <text x="50" y="773" fill="#555">→ consommée par analysis-service</text>
+  <rect x="1090" y="260" width="370" height="97" fill="#e8f0fb" stroke="#2b6cb0"/>
+  <rect x="1090" y="260" width="370" height="40" fill="#e8f0fb" stroke="#2b6cb0"/>
+  <text x="1275" y="276" fill="#2b6cb0" text-anchor="middle">«FeignClient · name = "content-service"»</text>
+  <text x="1275" y="292" fill="#000" font-weight="bold" text-anchor="middle">ContentClient</text>
+  <text x="1100" y="318" fill="#000">+ obtenirSujet(id : Long) : SujetDTO</text>
+  <text x="1100" y="333" fill="#555">GET /api/sujets/{id}</text>
+  <rect x="1090" y="420" width="370" height="187" fill="#f5f5f5" stroke="#888"/>
+  <rect x="1090" y="420" width="370" height="40" fill="#f5f5f5" stroke="#888"/>
+  <text x="1275" y="436" fill="#555" text-anchor="middle">«record · DTO distant (JSON de content-service)»</text>
+  <text x="1275" y="452" fill="#000" font-weight="bold" text-anchor="middle">SujetDTO</text>
+  <text x="1100" y="478" fill="#000">- id : Long</text>
+  <text x="1100" y="493" fill="#000">- intitule, theme : String</text>
+  <text x="1100" y="508" fill="#000">- langue, niveau, typeTache : String</text>
+  <text x="1100" y="523" fill="#000">- documentDeclencheur : String</text>
+  <text x="1100" y="538" fill="#000">- dureePreparationSec, dureeParoleSec : int</text>
+  <text x="1100" y="553" fill="#000">- relances : List&lt;String&gt;</text>
+  <text x="1100" y="568" fill="#000">- competencesCiblees : Set&lt;String&gt;</text>
+  <text x="1100" y="583" fill="#000">- auteurId : String</text>
+  <path d="M585,240 L585,157" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="593" y="205" fill="#555">utilisateurId</text>
+  <text x="570" y="234" fill="#555" font-size="11" text-anchor="end">0..*</text>
+  <text x="577" y="172" fill="#555" font-size="11" text-anchor="end">1</text>
+  <path d="M700,240 L700,205 L1275,205 L1275,172" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="990" y="198" fill="#555" text-anchor="middle">sujetId (identifiant seul, pas de @ManyToOne)</text>
+  <text x="1283" y="186" fill="#555" font-size="11">1</text>
+  <text x="708" y="234" fill="#555" font-size="11">0..*</text>
+  <path d="M340,320 L420,320" fill="none" stroke="#333"/>
+  <text x="380" y="312" fill="#333" font-size="11" text-anchor="middle">concerne</text>
+  <text x="348" y="336" fill="#333" font-size="11">0..1</text>
+  <text x="412" y="336" fill="#333" font-size="11" text-anchor="end">1</text>
+  <path d="M750,330 L818,330" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M750,590 L818,590" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M585,510 L585,447" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="593" y="482" fill="#555">aggregateId (id de l'enregistrement)</text>
+  <text x="577" y="505" fill="#555" font-size="11" text-anchor="end">0..*</text>
+  <text x="577" y="462" fill="#555" font-size="11" text-anchor="end">1</text>
+  <path d="M340,575 L418,575" fill="none" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arrowBlack)"/>
+  <text x="379" y="567" fill="#333" font-size="11" text-anchor="middle">lit PENDING</text>
+  <path d="M190,640 L190,698" fill="none" stroke="#b85450" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
+  <text x="198" y="674" fill="#b85450" font-size="11">publie audio.received</text>
+  <path d="M1275,353 L1275,418" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <text x="1283" y="390" fill="#555">renvoie</text>
+  <path d="M1460,300 L1485,300 L1485,130 L1460,130" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <text x="1478" y="215" font-size="10" fill="#2b6cb0" text-anchor="middle" transform="rotate(-90 1478 215)">HTTP via Eureka (OpenFeign)</text>
+  <path d="M1090,660 L1440,660 L1460,680 L1460,860 L1090,860 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="1100" y="680" font-weight="bold">Légende</text>
+  <line x1="1100" y1="696" x2="1130" y2="696" stroke="#333"/>
+  <text x="1138" y="700" fill="#000">association / composition</text>
+  <line x1="1100" y1="714" x2="1130" y2="714" stroke="#777" stroke-dasharray="6,4"/>
+  <text x="1138" y="718" fill="#000">référence par identifiant vers un autre service</text>
+  <line x1="1100" y1="732" x2="1130" y2="732" stroke="#d6a43a" stroke-dasharray="6,4"/>
+  <text x="1138" y="736" fill="#b7791f">utilise l'énumération</text>
+  <line x1="1100" y1="750" x2="1130" y2="750" stroke="#2b6cb0" stroke-dasharray="6,4"/>
+  <text x="1138" y="754" fill="#2b6cb0">appel synchrone OpenFeign</text>
+  <line x1="1100" y1="768" x2="1130" y2="768" stroke="#b85450" stroke-dasharray="6,4"/>
+  <text x="1138" y="772" fill="#b85450">publication asynchrone RabbitMQ</text>
+  <text x="1100" y="800" fill="#444" font-size="11">Pattern Outbox : l'événement est d'abord enregistré</text>
+  <text x="1100" y="814" fill="#444" font-size="11">en base (PENDING), puis publié toutes les 5 s et</text>
+  <text x="1100" y="828" fill="#444" font-size="11">marqué PUBLISHED après confirmation du broker.</text>
+  <text x="1100" y="842" fill="#444" font-size="11">Le sujet est vérifié par OpenFeign avant l'insertion.</text>
+</svg>

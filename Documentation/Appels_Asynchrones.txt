@@ -1,0 +1,95 @@
+VOCALIBRE - APPELS ASYNCHRONES (RabbitMQ)
+=========================================
+
+PRINCIPE
+--------
+Le producteur publie un message et continue sans attendre.
+Le message attend dans une queue jusqu'a ce que le consommateur le lise.
+Si le consommateur est arrete, rien n'est perdu : il lit le message au redemarrage.
+
+
+LES EVENEMENTS
+--------------
+1. audio.received        recording -> analysis
+    Un enregistrement vient d'etre depose : lancer l'analyse IA.
+    Queue : audioReceivedQueue (declaree par analysis)
+    Contenu : eventId, enregistrementId, apprenantId, sujetId, langue, niveau,
+              cheminStockage, dureeSecondes
+
+2. analysis.completed    analysis -> recording, content, exam
+    L'analyse IA est terminee.
+    - recording : passe l'enregistrement au statut ANALYZED
+                  (sinon le formateur ne peut pas le corriger dans feedback)
+    - content   : met a jour ProfilErreurs (recommandations)
+    - exam      : enregistre les scores de l'etape de la session
+    Queues (une par consommateur, chacune declaree par son consommateur) :
+      analysisCompletedRecordingQueue, analysisCompletedContentQueue,
+      analysisCompletedExamQueue
+    Le producteur envoie le meme message dans les 3 queues.
+    Contenu : eventId, analyseId, enregistrementId, apprenantId, langue,
+              prononciation, fluidite, intonation, lexique, grammaire, coherence,
+              niveauEstime, erreursParType
+
+3. correction.validee    feedback -> exam
+    Un formateur a valide la correction d'un enregistrement.
+    exam reverifie la note de la session (lecture des corrections par l'appel
+    synchrone exam -> feedback).
+    Queue : correctionValideeQueue (declaree par exam)
+    Contenu : eventId, correctionId, enregistrementId, formateurId, noteGlobale
+
+4. exam.graded           exam -> certification
+    La note d'une epreuve blanche est validee.
+    certification met a jour le niveau estime de l'apprenant.
+    Queue : examGradedQueue (declaree par certification)
+    Contenu : eventId, sessionId, apprenantId, langue, niveauVise, noteFinale
+
+5. level.estimated       certification -> objectif
+    Le niveau estime de l'apprenant a change.
+    objectif passe l'objectif a ATTEINT si le niveau vise est atteint.
+    Queue : levelEstimatedQueue (declaree par objectif)
+    Contenu : eventId, apprenantId, langue, niveau
+
+Supprime : user.deleted (l'identite est geree par Keycloak, aucun service ne peut le publier).
+
+
+QUI PUBLIE / QUI CONSOMME
+-------------------------
+feedback       publie correction.validee
+recording      publie audio.received        | consomme analysis.completed
+analysis       publie analysis.completed    | consomme audio.received
+content                                     | consomme analysis.completed
+exam           publie exam.graded           | consomme analysis.completed, correction.validee
+certification  publie level.estimated       | consomme exam.graded
+objectif                                    | consomme level.estimated
+
+
+COMMENT LE CODER (DANS CHAQUE SERVICE)
+--------------------------------------
+1. pom.xml / build.gradle : spring-boot-starter-amqp (sans version).
+2. application.properties :
+     spring.rabbitmq.host=localhost
+     spring.rabbitmq.port=5672
+     spring.rabbitmq.username=guest
+     spring.rabbitmq.password=guest
+3. Consommateur :
+   - config/RabbitMQConfig.java : une constante avec le nom de la queue
+     + @Bean Queue  ->  new Queue(NOM_QUEUE, true)
+   - consumer/XxxConsumer.java (@Service) :
+     @RabbitListener(queues = RabbitMQConfig.NOM_QUEUE)
+     public void recevoir(String message) { ... }
+   - C'est le consommateur qui declare la queue, jamais le producteur.
+4. Producteur :
+   - producer/XxxProducer.java (@Service) avec RabbitTemplate injecte :
+     rabbitTemplate.convertAndSend("nomDeLaQueue", message);
+   - Appele dans le service, juste apres le save().
+   - Pas de RabbitMQConfig cote producteur.
+
+
+A RESPECTER
+-----------
+- Le message est un String qui contient un petit JSON (les champs ci-dessus).
+- eventId : un UUID different pour chaque message (UUID.randomUUID()),
+  pour ignorer un message recu deux fois.
+- Noms des queues : exactement ceux de ce fichier.
+- Ordre de demarrage : RabbitMQ, Eureka, les consommateurs, puis les producteurs.
+- RabbitMQ doit etre lance (http://localhost:15672, guest / guest).

@@ -1,0 +1,59 @@
+{
+  "info": {
+    "name": "Vocalibre API Gateway",
+    "description": "Une requete GET par microservice, passant par la Gateway (port 8089) qui route vers le service par son nom Eureka.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [ { "key": "gateway", "value": "http://localhost:8089" } ],
+  "item": [
+    {
+      "name": "feedback-service - liste des corrections",
+      "request": { "method": "GET", "url": "{{gateway}}/api/corrections" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "content-service - liste des sujets",
+      "request": { "method": "GET", "url": "{{gateway}}/api/sujets" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "recording-service - liste des enregistrements",
+      "request": { "method": "GET", "url": "{{gateway}}/api/enregistrements" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "exam-service - historique des sessions",
+      "request": { "method": "GET", "url": "{{gateway}}/api/sessions" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "certification-service - regles de validation",
+      "request": { "method": "GET", "url": "{{gateway}}/api/regles" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "objectif-service - liste des objectifs",
+      "request": { "method": "GET", "url": "{{gateway}}/api/objectifs" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "analysis-service - sujet analyse (appel vers content-service)",
+      "request": { "method": "GET", "url": "{{gateway}}/api/analyses/sujet/1" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    }
+  ]
+}

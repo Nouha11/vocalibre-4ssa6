@@ -1,62 +1,78 @@
 package tn.esprit.speakup.exam.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.speakup.exam.model.SessionExamen;
-import tn.esprit.speakup.exam.model.NoteExamen;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import tn.esprit.speakup.exam.dto.NoteExamenDto;
+import tn.esprit.speakup.exam.dto.ReponseRequest;
+import tn.esprit.speakup.exam.dto.SessionDto;
+import tn.esprit.speakup.exam.dto.SessionRequest;
+import tn.esprit.speakup.exam.dto.SessionResponse;
+import tn.esprit.speakup.exam.service.NoteService;
+import tn.esprit.speakup.exam.service.SessionService;
 
 @RestController
 @RequestMapping("/api/sessions")
+@RequiredArgsConstructor
 public class SessionController {
 
-    // 1. Démarrer une session d'examen (APPRENANT)
+    private final SessionService sessionService;
+    private final NoteService noteService;
+
+    // 1. Démarrer une session d'examen (APPRENANT) -> appelle content-service
     @PostMapping
-    public ResponseEntity<String> creerSession(@RequestBody Object sessionRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED).body("Session creee avec succes");
+    public ResponseEntity<SessionResponse> creerSession(@Valid @RequestBody SessionRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(sessionService.creer(req));
     }
 
     // 2. Consulter l'état d'une session
     @GetMapping("/{id}")
-    public ResponseEntity<String> getSession(@PathVariable Long id) {
-        return ResponseEntity.ok("Details de la session " + id);
+    public SessionDto getSession(@PathVariable Long id) {
+        return sessionService.detail(id);
     }
 
-    // 3. Démarrer la préparation (Transition CREEE -> EN_PREPARATION)
+    // 3. Démarrer la préparation (CREEE -> EN_PREPARATION)
     @PostMapping("/{id}/preparation/start")
     public ResponseEntity<String> demarrerPreparation(@PathVariable Long id) {
         return ResponseEntity.ok("Preparation demarree");
     }
 
-    // 4. Démarrer le passage oral (Transition EN_PREPARATION -> EN_PASSAGE)
+    // 4. Démarrer le passage oral (EN_PREPARATION -> EN_PASSAGE)
     @PostMapping("/{id}/passage/start")
     public ResponseEntity<String> demarrerPassage(@PathVariable Long id) {
         return ResponseEntity.ok("Passage demarre");
     }
 
-    // 5. Associer un enregistrement (202 Accepted : analyse asynchrone)
+    // 5. Associer un enregistrement à une étape (202 Accepted : l'analyse IA est asynchrone)
     @PostMapping("/{id}/reponses")
-    public ResponseEntity<String> associerReponse(@PathVariable Long id, @RequestBody Object reponse) {
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Reponse recue, analyse en cours...");
+    public ResponseEntity<SessionDto> associerReponse(@PathVariable Long id,
+                                                      @Valid @RequestBody ReponseRequest req) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(sessionService.associerReponse(id, req));
     }
 
-    // 6. Consulter la note de l'épreuve
+    // 6. Consulter la note de l'épreuve (null tant qu'aucune note n'existe)
     @GetMapping("/{id}/note")
-    public ResponseEntity<String> getNote(@PathVariable Long id) {
-        return ResponseEntity.ok("Note estimee");
+    public NoteExamenDto getNote(@PathVariable Long id) {
+        return sessionService.detail(id).noteExamen();
     }
 
-    // 7. Ajuster et valider la note (FORMATEUR)
+    // 7. Valider la note : le formateur ne saisit plus de note dans exam.
+    //    exam lit les corrections VALIDEE de chaque étape dans feedback-service
+    //    et calcule noteAjusteeFormateur = moyenne des noteGlobale.
+    //    409 si une correction manque ou n'est pas VALIDEE, 503 si feedback est arrêté.
     @PutMapping("/{id}/note")
-    public ResponseEntity<String> ajusterNote(@PathVariable Long id, @RequestBody Object noteRequest) {
-        return ResponseEntity.ok("Note validee par le formateur");
+    public SessionDto validerNote(@PathVariable Long id) {
+        return noteService.validerNote(id);
     }
 
-    // 8. Historique des épreuves par apprenant
+    // 8. Historique des épreuves d'un apprenant (appelé par certification-service)
     @GetMapping
-    public ResponseEntity<String> getHistorique(@RequestParam(required = false) String apprenantId) {
-        return ResponseEntity.ok("Historique des sessions");
+    public List<SessionDto> getHistorique(@RequestParam(required = false) String apprenantId) {
+        return sessionService.lister(apprenantId);
     }
 }

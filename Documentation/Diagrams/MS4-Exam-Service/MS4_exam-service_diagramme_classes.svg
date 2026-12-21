@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="arrowGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#777"/></marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#2b6cb0"/></marker>
+    <marker id="arrowBlack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333"/></marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#b85450"/></marker>
+    <marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#333"/></marker>
+  </defs>
+  <rect width="1500" height="900" fill="#ffffff"/>
+  <text x="750" y="30" font-size="20" font-weight="bold" text-anchor="middle">exam-service (MS4) – Diagramme de classes</text>
+  <text x="750" y="53" fill="#555" font-size="13" text-anchor="middle">Base MySQL · 3 entités · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers content-service</text>
+  <rect x="420" y="85" width="340" height="82" fill="#f2f2f2" stroke="#888"/>
+  <rect x="420" y="85" width="340" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="590" y="101" fill="#555" text-anchor="middle">«external · Keycloak»</text>
+  <text x="590" y="117" fill="#000" font-weight="bold" text-anchor="middle">Apprenant</text>
+  <text x="430" y="143" fill="#000">- identifiant (claim sub du JWT, jamais copié)</text>
+  <rect x="1090" y="85" width="370" height="97" fill="#f2f2f2" stroke="#888"/>
+  <rect x="1090" y="85" width="370" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="1275" y="101" fill="#555" text-anchor="middle">«external · content-service (MS2)»</text>
+  <text x="1275" y="117" fill="#000" font-weight="bold" text-anchor="middle">SujetOral</text>
+  <text x="1100" y="143" fill="#000">- id : Long · intitule, theme : String</text>
+  <text x="1100" y="158" fill="#000">- langue · niveau · typeTache</text>
+  <rect x="420" y="230" width="340" height="247" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="420" y="230" width="340" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="590" y="246" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="590" y="262" fill="#fff" font-weight="bold" text-anchor="middle">SessionExamen</text>
+  <text x="430" y="288" fill="#000">- id : Long</text>
+  <text x="430" y="303" fill="#000">- apprenantId : String (keycloakId)</text>
+  <text x="430" y="318" fill="#000">- sujetId : Long</text>
+  <text x="430" y="333" fill="#000">- langue : Langue</text>
+  <text x="430" y="348" fill="#000">- certification : Certification</text>
+  <text x="430" y="363" fill="#000">- niveauVise : String (B1, B2, C1, C2)</text>
+  <text x="430" y="378" fill="#000">- statut : StatutSession</text>
+  <text x="430" y="393" fill="#000">- debutPreparation : LocalDateTime</text>
+  <text x="430" y="408" fill="#000">- debutPassage : LocalDateTime</text>
+  <text x="430" y="423" fill="#000">- finPassage : LocalDateTime</text>
+  <text x="430" y="438" fill="#000">- etapes : List&lt;EtapeSession&gt;</text>
+  <text x="430" y="453" fill="#000">- noteExamen : NoteExamen</text>
+  <rect x="40" y="560" width="330" height="157" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="40" y="560" width="330" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="205" y="576" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="205" y="592" fill="#fff" font-weight="bold" text-anchor="middle">EtapeSession</text>
+  <text x="50" y="618" fill="#000">- id : Long</text>
+  <text x="50" y="633" fill="#000">- ordre : int</text>
+  <text x="50" y="648" fill="#000">- questionTexte : String</text>
+  <text x="50" y="663" fill="#000">- enregistrementId : Long</text>
+  <text x="50" y="678" fill="#000">- analyseId : String {unique}</text>
+  <text x="50" y="693" fill="#000">- sessionExamen : SessionExamen</text>
+  <rect x="420" y="560" width="340" height="202" fill="#e8f0fa" stroke="#2d5b8a"/>
+  <rect x="420" y="560" width="340" height="40" fill="#2d5b8a" stroke="#2d5b8a"/>
+  <text x="590" y="576" fill="#dbe7f5" text-anchor="middle">«Entity»</text>
+  <text x="590" y="592" fill="#fff" font-weight="bold" text-anchor="middle">NoteExamen</text>
+  <text x="430" y="618" fill="#000">- id : Long</text>
+  <text x="430" y="633" fill="#000">- noteEstimee : double (sur 20)</text>
+  <text x="430" y="648" fill="#000">- prononciation, fluidite, intonation : double</text>
+  <text x="430" y="663" fill="#000">- lexique, grammaire, coherence : double</text>
+  <text x="430" y="678" fill="#000">- noteAjusteeFormateur : Double (nullable)</text>
+  <text x="430" y="693" fill="#000">- commentaireFormateur : String</text>
+  <text x="430" y="708" fill="#000">- validee : boolean</text>
+  <text x="430" y="723" fill="#000">- evenementPublie : boolean</text>
+  <text x="430" y="738" fill="#000">- sessionExamen : SessionExamen</text>
+  <rect x="40" y="400" width="160" height="82" fill="#f2f2f2" stroke="#888"/>
+  <rect x="40" y="400" width="160" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="120" y="416" fill="#555" text-anchor="middle">«external · MS3»</text>
+  <text x="120" y="432" fill="#000" font-weight="bold" text-anchor="middle">Enregistrement</text>
+  <text x="50" y="458" fill="#000">- id : Long</text>
+  <rect x="210" y="400" width="170" height="82" fill="#f2f2f2" stroke="#888"/>
+  <rect x="210" y="400" width="170" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="295" y="416" fill="#555" text-anchor="middle">«external · analysis»</text>
+  <text x="295" y="432" fill="#000" font-weight="bold" text-anchor="middle">RapportAnalyse</text>
+  <text x="220" y="458" fill="#000">- id : String</text>
+  <rect x="820" y="230" width="210" height="157" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="820" y="230" width="210" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="925" y="246" fill="#555" text-anchor="middle">«enumeration»</text>
+  <text x="925" y="262" fill="#000" font-weight="bold" text-anchor="middle">StatutSession</text>
+  <text x="830" y="288" fill="#000">CREEE</text>
+  <text x="830" y="303" fill="#000">EN_PREPARATION</text>
+  <text x="830" y="318" fill="#000">EN_PASSAGE</text>
+  <text x="830" y="333" fill="#000">EN_ANALYSE</text>
+  <text x="830" y="348" fill="#000">NOTEE</text>
+  <text x="830" y="363" fill="#000">VALIDEE</text>
+  <rect x="820" y="410" width="210" height="97" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="820" y="410" width="210" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="925" y="426" fill="#555" text-anchor="middle">«enumeration»</text>
+  <text x="925" y="442" fill="#000" font-weight="bold" text-anchor="middle">Certification</text>
+  <text x="830" y="468" fill="#000">DELF, DALF, TCF  (FR)</text>
+  <text x="830" y="483" fill="#000">CAMBRIDGE, IELTS, TOEFL  (EN)</text>
+  <rect x="820" y="540" width="210" height="97" fill="#fff8e1" stroke="#d6b656"/>
+  <rect x="820" y="540" width="210" height="40" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="925" y="556" fill="#555" text-anchor="middle">«enumeration»</text>
+  <text x="925" y="572" fill="#000" font-weight="bold" text-anchor="middle">Langue</text>
+  <text x="830" y="598" fill="#000">FR</text>
+  <text x="830" y="613" fill="#000">EN</text>
+  <rect x="1090" y="250" width="370" height="97" fill="#e8f0fb" stroke="#2b6cb0"/>
+  <rect x="1090" y="250" width="370" height="40" fill="#e8f0fb" stroke="#2b6cb0"/>
+  <text x="1275" y="266" fill="#2b6cb0" text-anchor="middle">«FeignClient · name = "content-service"»</text>
+  <text x="1275" y="282" fill="#000" font-weight="bold" text-anchor="middle">ContentClient</text>
+  <text x="1100" y="308" fill="#000">+ sujetAleatoire(langue, niveau, type) : SujetDto</text>
+  <text x="1100" y="323" fill="#555">GET /api/sujets/aleatoire?langue=&amp;niveau=&amp;type=</text>
+  <rect x="1090" y="400" width="370" height="187" fill="#f5f5f5" stroke="#888"/>
+  <rect x="1090" y="400" width="370" height="40" fill="#f5f5f5" stroke="#888"/>
+  <text x="1275" y="416" fill="#555" text-anchor="middle">«record · DTO distant (JSON de content-service)»</text>
+  <text x="1275" y="432" fill="#000" font-weight="bold" text-anchor="middle">SujetDto</text>
+  <text x="1100" y="458" fill="#000">- id : Long</text>
+  <text x="1100" y="473" fill="#000">- intitule, theme : String</text>
+  <text x="1100" y="488" fill="#000">- langue, niveau, typeTache : String</text>
+  <text x="1100" y="503" fill="#000">- documentDeclencheur : String</text>
+  <text x="1100" y="518" fill="#000">- dureePreparationSec, dureeParoleSec : int</text>
+  <text x="1100" y="533" fill="#000">- relances : List&lt;String&gt;</text>
+  <text x="1100" y="548" fill="#000">- competencesCiblees : Set&lt;String&gt;</text>
+  <text x="1100" y="563" fill="#000">- auteurId : String</text>
+  <rect x="820" y="700" width="230" height="112" fill="#f5f5f5" stroke="#888"/>
+  <rect x="820" y="700" width="230" height="40" fill="#f5f5f5" stroke="#888"/>
+  <text x="935" y="716" fill="#555" text-anchor="middle">«record · réponse de POST»</text>
+  <text x="935" y="732" fill="#000" font-weight="bold" text-anchor="middle">SessionResponse</text>
+  <text x="830" y="758" fill="#000">- sessionId : Long</text>
+  <text x="830" y="773" fill="#000">- statut : StatutSession</text>
+  <text x="830" y="788" fill="#000">- sujet : SujetDto</text>
+  <path d="M590,230 L590,157" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="598" y="200" fill="#555">apprenantId</text>
+  <text x="582" y="224" fill="#555" font-size="11" text-anchor="end">0..*</text>
+  <text x="582" y="172" fill="#555" font-size="11" text-anchor="end">1</text>
+  <path d="M720,230 L720,200 L1275,200 L1275,172" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="1000" y="193" fill="#555" text-anchor="middle">sujetId (identifiant seul, pas de @ManyToOne)</text>
+  <text x="728" y="224" fill="#555" font-size="11">0..*</text>
+  <text x="1283" y="186" fill="#555" font-size="11">1</text>
+  <path d="M405,450 L395,450 L395,640 L372,640" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <polygon points="420,450 412,446 404,450 412,454" fill="#333"/>
+  <text x="390" y="497" fill="#333" font-size="11" text-anchor="end">contient</text>
+  <text x="390" y="511" fill="#555" font-size="10" text-anchor="end">(cascade ALL)</text>
+  <text x="408" y="440" fill="#333" font-size="11">1</text>
+  <text x="377" y="632" fill="#333" font-size="11">1..*</text>
+  <path d="M590,485 L590,558" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <polygon points="590,477 586,485 590,493 594,485" fill="#333"/>
+  <text x="598" y="525" fill="#333" font-size="11">possède</text>
+  <text x="598" y="552" fill="#333" font-size="11">0..1</text>
+  <text x="598" y="505" fill="#333" font-size="11">1</text>
+  <path d="M120,560 L120,472" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="128" y="520" fill="#555" font-size="11">enregistrementId</text>
+  <path d="M295,560 L295,472" fill="none" stroke="#777" stroke-dasharray="6,4" marker-end="url(#arrowGrey)"/>
+  <text x="303" y="540" fill="#555" font-size="11">analyseId</text>
+  <path d="M760,400 L790,400" fill="none" stroke="#d6a43a" stroke-dasharray="6,4"/>
+  <path d="M790,310 L790,580" fill="none" stroke="#d6a43a" stroke-dasharray="6,4"/>
+  <path d="M790,310 L818,310" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M790,470 L818,470" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M790,580 L818,580" fill="none" stroke="#d6a43a" stroke-dasharray="6,4" marker-end="url(#arrowOrange)"/>
+  <path d="M1275,346 L1275,398" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <text x="1283" y="378" fill="#555">renvoie</text>
+  <path d="M1460,290 L1485,290 L1485,130 L1460,130" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <text x="1478" y="210" font-size="10" fill="#2b6cb0" text-anchor="middle" transform="rotate(-90 1478 210)">HTTP via Eureka (OpenFeign)</text>
+  <path d="M1050,790 L1070,790 L1070,540 L1088,540" fill="none" stroke="#333" marker-end="url(#arrowBlack)"/>
+  <path d="M1090,640 L1440,640 L1460,660 L1460,840 L1090,840 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="1100" y="660" font-weight="bold">Légende</text>
+  <line x1="1100" y1="676" x2="1130" y2="676" stroke="#333"/>
+  <text x="1138" y="680" fill="#000">composition / association</text>
+  <line x1="1100" y1="694" x2="1130" y2="694" stroke="#777" stroke-dasharray="6,4"/>
+  <text x="1138" y="698" fill="#000">référence par identifiant vers un autre service</text>
+  <line x1="1100" y1="712" x2="1130" y2="712" stroke="#d6a43a" stroke-dasharray="6,4"/>
+  <text x="1138" y="716" fill="#b7791f">utilise l'énumération</text>
+  <line x1="1100" y1="730" x2="1130" y2="730" stroke="#2b6cb0" stroke-dasharray="6,4"/>
+  <text x="1138" y="734" fill="#2b6cb0">appel synchrone OpenFeign</text>
+  <text x="1100" y="758" fill="#444" font-size="11">Au démarrage d'une épreuve, un sujet est tiré au sort</text>
+  <text x="1100" y="772" fill="#444" font-size="11">dans content-service (OpenFeign) ; content-service</text>
+  <text x="1100" y="786" fill="#444" font-size="11">arrêté → 503, aucun sujet → 404.</text>
+  <text x="1100" y="800" fill="#444" font-size="11">evenementPublie : la note n'est publiée qu'une fois.</text>
+  <text x="1100" y="814" fill="#444" font-size="11">analyseId unique : un rapport n'est traité qu'une fois.</text>
+</svg>

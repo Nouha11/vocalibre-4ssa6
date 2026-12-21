@@ -10,9 +10,9 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  *
  * <p>Démarrage : ./mvnw spring-boot:run
  * <ul>
- *   <li>Swagger  → http://localhost:8085/swagger-ui.html</li>
- *   <li>H2 Console → http://localhost:8085/h2-console  (JDBC: jdbc:h2:mem:certdb)</li>
- *   <li>Health   → http://localhost:8085/actuator/health</li>
+ *   <li>Swagger  → http://localhost:8087/swagger-ui.html</li>
+ *   <li>H2 Console → http://localhost:8087/h2-console  (JDBC: jdbc:h2:mem:certdb)</li>
+ *   <li>Health   → http://localhost:8087/actuator/health</li>
  * </ul>
  *
  * <p>Dépendances à ajouter en S5-S7 :

@@ -33,7 +33,7 @@ public class Attestation {
     @Column(nullable = false)
     private String apprenantId;
 
-    /** Copie figée du nom (profile-service peut ne plus répondre après) */
+    /** Copie figée du nom de l'apprenant (identité gérée par Keycloak) */
     private String nomApprenant;
 
     @Enumerated(EnumType.STRING)
