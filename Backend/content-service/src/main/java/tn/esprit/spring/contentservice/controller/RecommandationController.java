@@ -1,19 +1,22 @@
 package tn.esprit.spring.contentservice.controller;
 
+import java.util.Comparator;
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import tn.esprit.spring.contentservice.entity.ProfilErreurs;
+import tn.esprit.spring.contentservice.client.AnalysisClient;
+import tn.esprit.spring.contentservice.dto.ErreurDto;
 import tn.esprit.spring.contentservice.entity.SujetOral;
 import tn.esprit.spring.contentservice.entity.enums.Langue;
 import tn.esprit.spring.contentservice.entity.enums.TypeErreur;
-import tn.esprit.spring.contentservice.repository.ProfilErreursRepository;
 import tn.esprit.spring.contentservice.repository.SujetOralRepository;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/recommandations")
@@ -24,20 +27,23 @@ public class RecommandationController {
     /** Un sujet recommande et l'erreur qu'il aide a travailler. */
     public record Recommandation(TypeErreur erreurCiblee, int occurrences, SujetOral sujet) {}
 
-    private final ProfilErreursRepository profilRepository;
+    private final AnalysisClient analysisClient;
     private final SujetOralRepository sujetRepository;
 
     @GetMapping
-    @Operation(summary = "Sujets recommandes : erreurs frequentes x competencesCiblees (non stockes)")
+    @Operation(summary = "Sujets recommandes : erreurs frequentes (analysis-service, repli ProfilErreurs) x competencesCiblees")
     public List<Recommandation> recommander(@RequestParam String apprenantId,
                                             @RequestParam(required = false) Langue langue) {
+        // Appel synchrone vers analysis ; si analysis est arrete -> repli sur la copie locale
+        List<ErreurDto> erreurs = analysisClient.erreursApprenant(apprenantId);
         List<SujetOral> sujets = sujetRepository.findAll();
-        return profilRepository.findByApprenantIdOrderByOccurrencesDesc(apprenantId).stream()
-                .filter(e -> langue == null || e.getLangue() == langue)
-                .flatMap((ProfilErreurs e) -> sujets.stream()
-                        .filter(s -> s.getLangue() == e.getLangue()
-                                && s.getCompetencesCiblees().contains(e.getTypeErreur()))
-                        .map(s -> new Recommandation(e.getTypeErreur(), e.getOccurrences(), s)))
+        return erreurs.stream()
+                .filter(e -> langue == null || e.langue() == langue)
+                .sorted(Comparator.comparingInt(ErreurDto::occurrences).reversed())
+                .flatMap(e -> sujets.stream()
+                        .filter(s -> s.getLangue() == e.langue()
+                                && s.getCompetencesCiblees().contains(e.typeErreur()))
+                        .map(s -> new Recommandation(e.typeErreur(), e.occurrences(), s)))
                 .limit(5)
                 .toList();
     }
