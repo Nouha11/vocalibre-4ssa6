@@ -34,8 +34,15 @@ public interface ICertificationService {
 
     /**
      * Appelé par le Listener RabbitMQ (exam.graded).
-     * Met à jour ou crée le NiveauEstime de l'apprenant.
+     * Met à jour ou crée le NiveauEstime de l'apprenant et publie level.estimated.
      */
     void mettreAJourNiveauEstime(String apprenantId, Langue langue,
                                   NiveauCECRL niveau, Long sessionId);
+
+    /**
+     * Traite un événement exam.graded de manière idempotente (via eventId)
+     * et met à jour le niveau estimé si la noteFinale atteint le seuil de la règle du niveau visé.
+     */
+    void traiterExamGraded(String eventId, Long sessionId, String apprenantId,
+                           Langue langue, NiveauCECRL niveauVise, double noteFinale);
 }

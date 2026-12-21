@@ -11,12 +11,16 @@ import tn.esprit.speakup.certificationservice.dto.AttestationResponse;
 import tn.esprit.speakup.certificationservice.dto.NiveauEstimeResponse;
 import tn.esprit.speakup.certificationservice.dto.SessionExamenDto;
 import tn.esprit.speakup.certificationservice.entities.Attestation;
+import tn.esprit.speakup.certificationservice.entities.EvenementTraite;
 import tn.esprit.speakup.certificationservice.entities.NiveauEstime;
 import tn.esprit.speakup.certificationservice.entities.RegleValidation;
 import tn.esprit.speakup.certificationservice.enums.Langue;
 import tn.esprit.speakup.certificationservice.enums.NiveauCECRL;
 import tn.esprit.speakup.certificationservice.enums.StatutAttestation;
+import tn.esprit.speakup.certificationservice.exceptions.ServiceIndisponibleException;
+import tn.esprit.speakup.certificationservice.producer.LevelEstimatedProducer;
 import tn.esprit.speakup.certificationservice.repositories.AttestationRepository;
+import tn.esprit.speakup.certificationservice.repositories.EvenementTraiteRepository;
 import tn.esprit.speakup.certificationservice.repositories.NiveauEstimeRepository;
 import tn.esprit.speakup.certificationservice.repositories.RegleValidationRepository;
 
@@ -45,7 +49,9 @@ public class CertificationServiceImpl implements ICertificationService {
     private final AttestationRepository     attestationRepo;
     private final NiveauEstimeRepository    niveauEstimeRepo;
     private final RegleValidationRepository regleRepo;
+    private final EvenementTraiteRepository evenementTraiteRepo;
     private final ExamClient                examClient;
+    private final LevelEstimatedProducer    levelEstimatedProducer;
 
     // ── Attestations ──────────────────────────────────────────────────────────
 
@@ -164,9 +170,41 @@ public class CertificationServiceImpl implements ICertificationService {
         ne.setDateEstimation(LocalDateTime.now());
         ne.setSourceSessionId(sessionId);
 
-        niveauEstimeRepo.save(ne);
+        NiveauEstime saved = niveauEstimeRepo.save(ne);
         log.info("NiveauEstime mis à jour – apprenant={} langue={} niveau={} session={}",
                 apprenantId, langue, niveau, sessionId);
+        levelEstimatedProducer.publier(saved);
+    }
+
+    @Override
+    @Transactional
+    public void traiterExamGraded(String eventId, Long sessionId, String apprenantId,
+                                  Langue langue, NiveauCECRL niveauVise, double noteFinale) {
+        if (eventId != null && !eventId.isBlank() && evenementTraiteRepo.existsById(eventId)) {
+            log.info("exam.graded déjà traité (eventId={}) : ignoré", eventId);
+            return;
+        }
+
+        double seuil = regleRepo.findByNiveau(niveauVise)
+                .map(RegleValidation::getNoteMinimale)
+                .orElse(10.0);
+
+        if (noteFinale >= seuil) {
+            NiveauCECRL niveauCible = niveauEstimeRepo
+                    .findFirstByApprenantIdAndLangueOrderByDateEstimationDesc(apprenantId, langue)
+                    .map(existing -> existing.getNiveau().ordinal() > niveauVise.ordinal()
+                            ? existing.getNiveau()
+                            : niveauVise)
+                    .orElse(niveauVise);
+            mettreAJourNiveauEstime(apprenantId, langue, niveauCible, sessionId);
+        } else {
+            log.info("Note {} insuffisante pour valider le niveau {} (seuil={}) – apprenant={}",
+                    noteFinale, niveauVise, seuil, apprenantId);
+        }
+
+        if (eventId != null && !eventId.isBlank()) {
+            evenementTraiteRepo.save(new EvenementTraite(eventId, "exam.graded", LocalDateTime.now()));
+        }
     }
 
     // ── Vérification exam-service ─────────────────────────────────────────────
@@ -178,7 +216,7 @@ public class CertificationServiceImpl implements ICertificationService {
         } catch (FeignException ex) {
             log.error("Erreur lors de l'appel à exam-service pour l'apprenant={} : {}",
                     apprenantId, ex.getMessage());
-            throw new IllegalStateException(
+            throw new ServiceIndisponibleException(
                     "Impossible de vérifier les épreuves auprès de exam-service pour l'apprenant : " + apprenantId,
                     ex);
         }

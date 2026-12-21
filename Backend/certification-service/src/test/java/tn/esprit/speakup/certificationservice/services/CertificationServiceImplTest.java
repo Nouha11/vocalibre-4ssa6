@@ -10,26 +10,34 @@ import tn.esprit.speakup.certificationservice.dto.AttestationResponse;
 import tn.esprit.speakup.certificationservice.dto.NoteExamenDto;
 import tn.esprit.speakup.certificationservice.dto.SessionExamenDto;
 import tn.esprit.speakup.certificationservice.entities.Attestation;
+import tn.esprit.speakup.certificationservice.entities.EvenementTraite;
 import tn.esprit.speakup.certificationservice.entities.NiveauEstime;
 import tn.esprit.speakup.certificationservice.entities.RegleValidation;
 import tn.esprit.speakup.certificationservice.enums.Langue;
 import tn.esprit.speakup.certificationservice.enums.NiveauCECRL;
 import tn.esprit.speakup.certificationservice.enums.StatutAttestation;
+import tn.esprit.speakup.certificationservice.exceptions.ServiceIndisponibleException;
+import tn.esprit.speakup.certificationservice.producer.LevelEstimatedProducer;
 import tn.esprit.speakup.certificationservice.repositories.AttestationRepository;
+import tn.esprit.speakup.certificationservice.repositories.EvenementTraiteRepository;
 import tn.esprit.speakup.certificationservice.repositories.NiveauEstimeRepository;
 import tn.esprit.speakup.certificationservice.repositories.RegleValidationRepository;
 
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 class CertificationServiceImplTest {
 
@@ -112,7 +120,7 @@ class CertificationServiceImplTest {
     }
 
     @Test
-    void emettreAttestation_remonteErreurClaireSiExamServiceIndisponible() {
+    void emettreAttestation_remonte503SiExamServiceIndisponible() {
         AtomicInteger saveCount = new AtomicInteger();
         Request req = Request.create(
                 Request.HttpMethod.GET,
@@ -133,10 +141,58 @@ class CertificationServiceImplTest {
 
         assertThatThrownBy(() -> service.emettreAttestation(
                 new AttestationRequest(APPRENANT_ID, Langue.FR)))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ServiceIndisponibleException.class)
                 .hasMessageContaining("exam-service");
 
         assertThat(saveCount.get()).isZero();
+    }
+
+    @Test
+    void traiterExamGraded_metAJourNiveauEtPublieLevelEstimated_etIgnoreDoublon() {
+        List<NiveauEstime> savedNiveaux = new ArrayList<>();
+        List<NiveauEstime> publishedNiveaux = new ArrayList<>();
+        Set<String> processedEventIds = new HashSet<>();
+
+        CertificationServiceImpl service = createServiceForAsync(
+                10.0,
+                null,
+                savedNiveaux,
+                publishedNiveaux,
+                processedEventIds
+        );
+
+        service.traiterExamGraded("evt-1", 1L, "sarra", Langue.FR, NiveauCECRL.B1, 13.5);
+        // Doublon avec le même eventId -> ignoré
+        service.traiterExamGraded("evt-1", 1L, "sarra", Langue.FR, NiveauCECRL.B1, 13.5);
+
+        assertThat(savedNiveaux).hasSize(1);
+        assertThat(savedNiveaux.get(0).getApprenantId()).isEqualTo("sarra");
+        assertThat(savedNiveaux.get(0).getLangue()).isEqualTo(Langue.FR);
+        assertThat(savedNiveaux.get(0).getNiveau()).isEqualTo(NiveauCECRL.B1);
+        assertThat(savedNiveaux.get(0).getSourceSessionId()).isEqualTo(1L);
+        assertThat(publishedNiveaux).hasSize(1);
+        assertThat(processedEventIds).containsExactly("evt-1");
+    }
+
+    @Test
+    void traiterExamGraded_noteInsuffisante_nePromeutPasLeNiveau() {
+        List<NiveauEstime> savedNiveaux = new ArrayList<>();
+        List<NiveauEstime> publishedNiveaux = new ArrayList<>();
+        Set<String> processedEventIds = new HashSet<>();
+
+        CertificationServiceImpl service = createServiceForAsync(
+                12.0,
+                null,
+                savedNiveaux,
+                publishedNiveaux,
+                processedEventIds
+        );
+
+        service.traiterExamGraded("evt-2", 2L, "sarra", Langue.FR, NiveauCECRL.B2, 9.5);
+
+        assertThat(savedNiveaux).isEmpty();
+        assertThat(publishedNiveaux).isEmpty();
+        assertThat(processedEventIds).containsExactly("evt-2");
     }
 
     private CertificationServiceImpl createService(
@@ -182,8 +238,73 @@ class CertificationServiceImplTest {
             throw new UnsupportedOperationException(method.getName());
         });
 
+        EvenementTraiteRepository evenementRepo = proxy(EvenementTraiteRepository.class, (method, args) -> {
+            throw new UnsupportedOperationException(method.getName());
+        });
+
         ExamClient examClient = examHandler::apply;
-        return new CertificationServiceImpl(attestationRepo, niveauRepo, regleRepo, examClient);
+        LevelEstimatedProducer producer = mock(LevelEstimatedProducer.class);
+        return new CertificationServiceImpl(
+                attestationRepo, niveauRepo, regleRepo, evenementRepo, examClient, producer);
+    }
+
+    private CertificationServiceImpl createServiceForAsync(
+            double noteMinimale,
+            NiveauEstime existingNiveau,
+            List<NiveauEstime> savedNiveaux,
+            List<NiveauEstime> publishedNiveaux,
+            Set<String> processedEventIds) {
+
+        AttestationRepository attestationRepo = proxy(AttestationRepository.class, (method, args) -> {
+            throw new UnsupportedOperationException(method.getName());
+        });
+
+        NiveauEstimeRepository niveauRepo = proxy(NiveauEstimeRepository.class, (method, args) -> {
+            if ("findFirstByApprenantIdAndLangueOrderByDateEstimationDesc".equals(method.getName())) {
+                return Optional.ofNullable(existingNiveau);
+            }
+            if ("save".equals(method.getName())) {
+                NiveauEstime ne = (NiveauEstime) args[0];
+                savedNiveaux.add(ne);
+                return ne;
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
+
+        RegleValidationRepository regleRepo = proxy(RegleValidationRepository.class, (method, args) -> {
+            if ("findByNiveau".equals(method.getName())) {
+                return Optional.of(RegleValidation.builder()
+                        .id(1L)
+                        .niveau((NiveauCECRL) args[0])
+                        .noteMinimale(noteMinimale)
+                        .nbSessionsMin(1)
+                        .build());
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
+
+        EvenementTraiteRepository evenementRepo = proxy(EvenementTraiteRepository.class, (method, args) -> {
+            if ("existsById".equals(method.getName())) {
+                return processedEventIds.contains(args[0]);
+            }
+            if ("save".equals(method.getName())) {
+                EvenementTraite ev = (EvenementTraite) args[0];
+                processedEventIds.add(ev.getEventId());
+                return ev;
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
+
+        ExamClient examClient = id -> List.of();
+        LevelEstimatedProducer producer = new LevelEstimatedProducer(null, null) {
+            @Override
+            public void publier(NiveauEstime niveauEstime) {
+                publishedNiveaux.add(niveauEstime);
+            }
+        };
+
+        return new CertificationServiceImpl(
+                attestationRepo, niveauRepo, regleRepo, evenementRepo, examClient, producer);
     }
 
     @SuppressWarnings("unchecked")
