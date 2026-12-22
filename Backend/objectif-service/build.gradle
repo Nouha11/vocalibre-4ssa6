@@ -44,6 +44,10 @@ dependencies {
 
     // Atelier 3 : communication synchrone (appels de certification-service et content-service)
     implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+
+    // Communication asynchrone (RabbitMQ) : consomme level.estimated
+    implementation 'org.springframework.boot:spring-boot-starter-amqp'
+
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
