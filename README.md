@@ -11,15 +11,26 @@ L'identité (identifiant, mot de passe, email, rôles) sera gérée par **Keyclo
 et référencent chaque personne par son `keycloakId` (claim `sub` du JWT).
 
 ## 2. Équipe et microservices
-| Membre | Microservice | Rôle | Port | Base | Lot commun |
-|---|---|---|---|---|---|
-| Oumeyma Radhouani ([@oumeyma-radhouani](https://github.com/oumeyma-radhouani)) | MS1 `feedback-service` | Correction des enregistrements par le formateur | 8081 | H2 | Keycloak + sécurité Gateway |
-| Mehdi Sghaier ([@mehdi-sg](https://github.com/mehdi-sg)) | MS2 `content-service` | Parcours, sujets oraux et recommandations | 8082 | H2 | Eureka, Config Server, docker-compose |
-| Mohammed Tayssir Lamouri ([@tayssir20](https://github.com/tayssir20)) | MS3 `recording-service` | Enregistrements audio et consentements | 8085 | MySQL | MS commun : pipeline audio (STT) |
-| Sarra Jemai ([@jemaisarah](https://github.com/jemaisarah)) | MS4 `exam-service` | Épreuves blanches et notes | 8084 | MySQL | MS commun : scoring et feedback |
-| Nourchene Khemiri ([@Nourchenekhemiri](https://github.com/Nourchenekhemiri)) | MS5 `certification-service` | Niveau estimé, règles de validation et attestations | 8087 | H2 | Frontend apprenant |
-| Nouha Hamrouni ([@Nouha11](https://github.com/Nouha11)) | MS6 `objectif-service` | Objectifs de certification de l'apprenant | 8086 | MySQL | Frontend formateur / admin |
-| Groupe | MS7 `analysis-service` | Analyse des enregistrements : transcription, scores, erreurs récurrentes | 8083 | MongoDB | |
+| Membre | Microservice | Rôle | Port | Base |
+|---|---|---|---|---|
+| Oumeyma Radhouani ([@oumeyma-radhouani](https://github.com/oumeyma-radhouani)) | MS1 `feedback-service` | Correction des enregistrements par le formateur | 8081 | H2 |
+| Mehdi Sghaier ([@mehdi-sg](https://github.com/mehdi-sg)) | MS2 `content-service` | Parcours, sujets oraux et recommandations | 8082 | H2 |
+| Mohammed Tayssir Lamouri ([@tayssir20](https://github.com/tayssir20)) | MS3 `recording-service` | Enregistrements audio et consentements | 8085 | MySQL |
+| Sarra Jemai ([@jemaisarah](https://github.com/jemaisarah)) | MS4 `exam-service` | Épreuves blanches et notes | 8084 | MySQL |
+| Nourchene Khemiri ([@Nourchenekhemiri](https://github.com/Nourchenekhemiri)) | MS5 `certification-service` | Niveau estimé, règles de validation et attestations | 8087 | H2 |
+| Nouha Hamrouni ([@Nouha11](https://github.com/Nouha11)) | MS6 `objectif-service` | Objectifs de certification de l'apprenant | 8086 | MySQL |
+| Groupe | MS7 `analysis-service` | Analyse des enregistrements : transcription, scores, erreurs récurrentes | 8083 | MongoDB |
+
+**Tâches communes (prévues), en plus du microservice de chacun :**
+
+| Tâche | Responsable |
+|---|---|
+| Keycloak et sécurité de la Gateway | Oumeyma |
+| Eureka, Config Server, Docker Compose | Mehdi |
+| `analysis-service` : pipeline audio (STT) | Tayssir |
+| `analysis-service` : scoring et feedback | Sarra |
+| Frontend apprenant | Nourchene |
+| Frontend formateur / admin | Nouha |
 
 ## 3. Architecture
 Diagramme global : `Documentation/Diagrams/Global/architecture_globale.png` (un dossier par microservice dans `Documentation/Diagrams/`).
