@@ -97,7 +97,7 @@ Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · App
 ### Pré-requis
 - Java 17 (Maven et Gradle sont fournis par `mvnw` et `gradlew`)
 - RabbitMQ (5672)
-- MySQL (3306) pour recording, exam et objectif : utilisateur `root` sans mot de passe, bases créées automatiquement
+- MySQL (3306) pour recording, exam et objectif : bases créées automatiquement (identifiants dans `application.properties`)
 - MongoDB (27017) pour analysis
 
 ### Démarrage
