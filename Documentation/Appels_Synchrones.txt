@@ -43,20 +43,20 @@ recording     -> content         FAIT (Tayssir)
     Verifie que le sujet existe avant d'enregistrer la reponse.
     (a corriger : renvoyer 503 si content est arrete, 404 si le sujet n'existe pas)
 
-exam          -> feedback        A FAIRE (Sarra)
+exam          -> feedback        FAIT (Sarra)
     GET /api/corrections?enregistrementId= (une seule correction par enregistrement)
     Pour chaque etape de la session : lire la correction de l'enregistrement.
     Une correction manquante ou non VALIDEE -> la note n'est pas validee (409).
     Sinon noteAjusteeFormateur = moyenne des noteGlobale. feedback arrete -> 503.
 
-certification -> exam            A FINIR (Nourchene + Sarra)
+certification -> exam            FAIT (Nourchene + Sarra)
     Delivre l'attestation seulement si l'apprenant a assez d'epreuves reussies.
-    Client Feign fait. Sarra doit renvoyer la vraie liste des sessions sur
-    GET /api/sessions?apprenantId= ; exam arrete -> 503 (pas 422).
+    GET /api/sessions?apprenantId= renvoie les sessions de l'apprenant avec leur note.
+    exam arrete -> 503.
 
-content       -> analysis        A FAIRE (Mehdi + groupe)
+content       -> analysis        FAIT (Mehdi)
     Recommande des sujets selon les erreurs de l'apprenant.
-    Endpoint a creer dans analysis : GET /api/analyses/apprenants/{id}/erreurs
+    GET /api/analyses/apprenants/{id}/erreurs
     Repli : copie locale ProfilErreurs si analysis est arrete.
     analysis n'appelle plus content (sinon cycle) : les infos du sujet arrivent
     dans l'evenement audio.received.

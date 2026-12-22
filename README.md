@@ -41,7 +41,7 @@ Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · App
 
 ### Pré-requis
 - Java 17, Maven 3.9+ (Gradle via `gradlew` pour content-service et objectif-service)
-- RabbitMQ (5672) pour les événements asynchrones, MySQL pour recording, exam et objectif
+- RabbitMQ (5672) pour les événements asynchrones, MySQL pour recording, exam et objectif, MongoDB pour analysis
 - Node.js 18+ et Angular CLI (pour `Frontend/`)
 - Docker et Docker Compose
 - Un realm Keycloak exporté (`keycloak/realm-export.json`, à versionner par le responsable Keycloak/Gateway)

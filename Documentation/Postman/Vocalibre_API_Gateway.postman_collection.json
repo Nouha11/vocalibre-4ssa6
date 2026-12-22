@@ -49,8 +49,8 @@
       ] } }]
     },
     {
-      "name": "analysis-service - sujet analyse (appel vers content-service)",
-      "request": { "method": "GET", "url": "{{gateway}}/api/analyses/sujet/1" },
+      "name": "analysis-service - erreurs recurrentes d'un apprenant",
+      "request": { "method": "GET", "url": "{{gateway}}/api/analyses/apprenants/1/erreurs" },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Statut 200', () => pm.response.to.have.status(200));"
       ] } }]

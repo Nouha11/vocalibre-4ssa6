@@ -45,7 +45,7 @@
   <text x="205" y="472" text-anchor="middle" font-size="11" fill="#444">port 8084 · MySQL</text>
   <text x="205" y="492" text-anchor="middle" font-size="11" fill="#444">épreuves blanches et notes</text>
   <path d="M350,480 L520,480 L520,372" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-dasharray="7,4" marker-end="url(#aBlue)"/>
-  <text x="360" y="472" font-size="11" fill="#2b6cb0" font-weight="bold">EST APPELÉ PAR (sync) – à faire</text>
+  <text x="360" y="472" font-size="11" fill="#2b6cb0" font-weight="bold">EST APPELÉ PAR (sync)</text>
   <text x="360" y="500" font-size="10" fill="#2b6cb0">GET /api/corrections?enregistrementId=</text>
   <text x="360" y="514" font-size="10" fill="#555">valider une note seulement si le formateur a corrigé</text>
 
