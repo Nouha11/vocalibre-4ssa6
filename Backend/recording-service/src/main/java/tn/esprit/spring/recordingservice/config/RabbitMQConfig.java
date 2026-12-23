@@ -1,43 +1,18 @@
 package tn.esprit.spring.recordingservice.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// recording est CONSOMMATEUR de analysis.completed : c'est donc lui qui declare sa queue (durable = true)
+// (audioReceivedQueue n'est pas declaree ici : c'est analysis, son consommateur, qui la declare)
 @Configuration
 public class RabbitMQConfig {
-    @Value("${vocalibre.rabbitmq.exchange}")
-    private String exchangeName;
 
-    @Value("${vocalibre.rabbitmq.queue}")
-    private String queueName;
-
-    @Value("${vocalibre.rabbitmq.routing-key}")
-    private String routingKey;
+    public static final String ANALYSIS_COMPLETED_QUEUE = "analysisCompletedRecordingQueue";
 
     @Bean
-    public DirectExchange audioExchange() {
-        return new DirectExchange(exchangeName, true, false);
+    public Queue analysisCompletedRecordingQueue() {
+        return new Queue(ANALYSIS_COMPLETED_QUEUE, true);
     }
-
-    @Bean
-    public Queue audioQueue() {
-        return new Queue(queueName, true);
-    }
-
-    @Bean
-    public Binding audioBinding(
-            Queue audioQueue,
-            DirectExchange audioExchange) {
-
-        return BindingBuilder
-                .bind(audioQueue)
-                .to(audioExchange)
-                .with(routingKey);
-    }
-
 }

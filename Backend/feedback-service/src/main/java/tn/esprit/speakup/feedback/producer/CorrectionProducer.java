@@ -1,5 +1,6 @@
 package tn.esprit.speakup.feedback.producer;
 
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +14,12 @@ public class CorrectionProducer {
     }
 
     public void envoyerNotification(String message) {
-        rabbitTemplate.convertAndSend("correctionValideeQueue", message);
-        System.out.println("Notification envoyée à RabbitMQ : " + message);
+        try {
+            rabbitTemplate.convertAndSend("correctionValideeQueue", message);
+            System.out.println("Notification envoyée à RabbitMQ : " + message);
+        } catch (AmqpException e) {
+            // RabbitMQ arrete : la correction est deja enregistree, on ne renvoie pas d'erreur au formateur
+            System.out.println("RabbitMQ indisponible, notification non envoyée : " + e.getMessage());
+        }
     }
 }

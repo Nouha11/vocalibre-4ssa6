@@ -55,8 +55,9 @@ public class CorrectionService {
      * 3. un enregistrement n'est corrige qu'une seule fois (une seule note formateur par enregistrement), sinon 409 ;
      * 4. dateCorrection ne peut pas etre dans le futur, sinon 400 ;
      * (les notes doivent etre entre 0 et 20 : verifie par @Valid, sinon 400).
+     * Pas de @Transactional ici : save() valide la correction en base avant l'envoi du message,
+     * car exam-service relit la correction des qu'il recoit correction.validee.
      */
-    @Transactional
     public Correction creer(CorrectionRequest req) {
         // Regle 1 : FeignException.NotFound (404) si l'enregistrement n'existe pas
         EnregistrementDto enregistrement = recordingClient.findById(req.enregistrementId());
@@ -102,7 +103,6 @@ public class CorrectionService {
     }
 
     /** Modifier les notes, le commentaire, la date ou le statut (champs absents : inchanges). */
-    @Transactional
     public Correction modifier(Long id, CorrectionUpdateRequest req) {
         Correction c = trouver(id);
         verifierDate(req.dateCorrection());

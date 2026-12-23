@@ -1,5 +1,6 @@
 package tn.esprit.speakup.exam.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,6 +72,33 @@ public class SessionService {
     @Transactional(readOnly = true)
     public SessionDto detail(Long id) {
         return SessionDto.from(trouver(id));
+    }
+
+    // CREEE -> EN_PREPARATION
+    @Transactional
+    public SessionDto demarrerPreparation(Long id) {
+        SessionExamen session = trouver(id);
+        verifierStatut(session, StatutSession.CREEE);
+        session.setStatut(StatutSession.EN_PREPARATION);
+        session.setDebutPreparation(LocalDateTime.now());
+        return SessionDto.from(repository.save(session));
+    }
+
+    // EN_PREPARATION -> EN_PASSAGE
+    @Transactional
+    public SessionDto demarrerPassage(Long id) {
+        SessionExamen session = trouver(id);
+        verifierStatut(session, StatutSession.EN_PREPARATION);
+        session.setStatut(StatutSession.EN_PASSAGE);
+        session.setDebutPassage(LocalDateTime.now());
+        return SessionDto.from(repository.save(session));
+    }
+
+    private void verifierStatut(SessionExamen session, StatutSession attendu) {
+        if (session.getStatut() != attendu) {
+            throw new ConflictException("La session " + session.getId() + " est au statut "
+                    + session.getStatut() + " (attendu : " + attendu + ")");
+        }
     }
 
     // Rattache l'enregistrement (recording-service) à une étape de la session

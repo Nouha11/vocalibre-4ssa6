@@ -41,7 +41,7 @@ exam          -> content         FAIT
 
 recording     -> content         FAIT (Tayssir)
     Verifie que le sujet existe avant d'enregistrer la reponse.
-    (a corriger : renvoyer 503 si content est arrete, 404 si le sujet n'existe pas)
+    Sujet inconnu -> 404. content arrete -> 503, rien n'est enregistre.
 
 exam          -> feedback        FAIT (Sarra)
     GET /api/corrections?enregistrementId= (une seule correction par enregistrement)

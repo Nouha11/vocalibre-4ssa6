@@ -13,12 +13,14 @@ import tn.esprit.spring.recordingservice.client.ContentClient;
 import tn.esprit.spring.recordingservice.client.SujetDTO;
 import tn.esprit.spring.recordingservice.entity.Enregistrement;
 import tn.esprit.spring.recordingservice.entity.EvenementOutbox;
+import tn.esprit.spring.recordingservice.entity.enums.StatutEnregistrement;
 import tn.esprit.spring.recordingservice.entity.enums.StatutEvenement;
 import tn.esprit.spring.recordingservice.repository.EnregistrementRepository;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +34,14 @@ public class EnregistrementService {
     // Ajouter un enregistrement et créer son événement Outbox
     @Transactional
     public Enregistrement ajouter(Enregistrement enregistrement) {
+
+        if (enregistrement.getUtilisateurId() == null || enregistrement.getSujetId() == null
+                || enregistrement.getNomFichier() == null || enregistrement.getCheminStockage() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "utilisateurId, sujetId, nomFichier et cheminStockage sont obligatoires"
+            );
+        }
 
         // 1. Communication synchrone avec Content Service
         SujetDTO sujet =
@@ -50,17 +60,16 @@ public class EnregistrementService {
 
         // 3. Construire le contenu de l'événement
         Map<String, Object> payload = Map.of(
-                "eventType", "audio.received",
-                "recordingId", enregistrementSauvegarde.getId(),
-                "utilisateurId", enregistrementSauvegarde.getUtilisateurId(),
+                "eventId", UUID.randomUUID().toString(),
+                "enregistrementId", enregistrementSauvegarde.getId(),
+                "apprenantId", String.valueOf(enregistrementSauvegarde.getUtilisateurId()),
                 "sujetId", enregistrementSauvegarde.getSujetId(),
-                "nomFichier", enregistrementSauvegarde.getNomFichier(),
+                "langue", sujet.getLangue(),
+                "niveau", sujet.getNiveau(),
                 "cheminStockage", enregistrementSauvegarde.getCheminStockage(),
                 "dureeSecondes",
                 enregistrementSauvegarde.getDureeSecondes() == null
-                        ? 0 : enregistrementSauvegarde.getDureeSecondes(),
-                "dateCreation",
-                enregistrementSauvegarde.getDateCreation().toString()
+                        ? 0 : enregistrementSauvegarde.getDureeSecondes()
         );
 
         try {
@@ -84,6 +93,17 @@ public class EnregistrementService {
         }
 
         return enregistrementSauvegarde;
+    }
+
+    // analysis.completed : l'analyse est terminee, l'enregistrement peut etre corrige.
+    // Un message recu deux fois ne change rien : le statut reste ANALYZED.
+    @Transactional
+    public void marquerAnalyse(Long id) {
+        Enregistrement enregistrement = enregistrementRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Enregistrement " + id + " introuvable"));
+        enregistrement.setStatut(StatutEnregistrement.ANALYZED);
+        enregistrementRepository.save(enregistrement);
     }
 
     public List<Enregistrement> recupererTous() {

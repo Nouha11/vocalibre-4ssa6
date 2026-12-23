@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -22,11 +21,8 @@ public class EvenementOutboxPublisher {
     private final EvenementOutboxService evenementOutboxService;
     private final RabbitTemplate rabbitTemplate;
 
-    @Value("${vocalibre.rabbitmq.exchange}")
-    private String exchange;
-
-    @Value("${vocalibre.rabbitmq.routing-key}")
-    private String routingKey;
+    // audio.received : queue declaree par analysis-service (consommateur)
+    private static final String QUEUE = "audioReceivedQueue";
 
     // Vérifier les événements en attente toutes les 5 secondes
     @Scheduled(fixedDelay = 5000)
@@ -47,8 +43,8 @@ public class EvenementOutboxPublisher {
                     new CorrelationData("outbox-" + evenement.getId());
 
             rabbitTemplate.convertAndSend(
-                    exchange,
-                    routingKey,
+                    "", // exchange par defaut : la cle de routage est le nom de la queue
+                    QUEUE,
                     evenement.getPayload(),
                     correlationData
             );

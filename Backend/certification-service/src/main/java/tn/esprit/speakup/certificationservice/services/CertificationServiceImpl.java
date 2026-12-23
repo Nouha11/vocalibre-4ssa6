@@ -35,7 +35,6 @@ import java.util.UUID;
  *   <ul>
  *     <li>exam-service → GET /api/sessions?apprenantId= (épreuves validées et leurs notes, pour l'éligibilité)</li>
  *   </ul>
- * Appel à implémenter (voir Documentation/Appels_Synchrones.txt) ; pour l'instant le niveau est lu en base H2.
  *
  * <p>Interaction asynchrone (RabbitMQ – ajoutée en S6) :
  *   L'événement exam.graded est consommé par {@code ExamGradedListener}

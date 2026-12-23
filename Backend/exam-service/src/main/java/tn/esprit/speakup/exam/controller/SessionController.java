@@ -38,14 +38,14 @@ public class SessionController {
 
     // 3. Démarrer la préparation (CREEE -> EN_PREPARATION)
     @PostMapping("/{id}/preparation/start")
-    public ResponseEntity<String> demarrerPreparation(@PathVariable Long id) {
-        return ResponseEntity.ok("Preparation demarree");
+    public SessionDto demarrerPreparation(@PathVariable Long id) {
+        return sessionService.demarrerPreparation(id);
     }
 
     // 4. Démarrer le passage oral (EN_PREPARATION -> EN_PASSAGE)
     @PostMapping("/{id}/passage/start")
-    public ResponseEntity<String> demarrerPassage(@PathVariable Long id) {
-        return ResponseEntity.ok("Passage demarre");
+    public SessionDto demarrerPassage(@PathVariable Long id) {
+        return sessionService.demarrerPassage(id);
     }
 
     // 5. Associer un enregistrement à une étape (202 Accepted : l'analyse IA est asynchrone)

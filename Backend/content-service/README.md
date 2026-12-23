@@ -7,7 +7,7 @@ Catalogue pédagogique de Vocalibre : **parcours**, **banque de sujets d'oral** 
 | Responsable | Étudiant 2 – Mehdi Sghaier (@mehdi-sg) |
 | Port | 8082 |
 | Base | H2 (`jdbc:h2:mem:contentdb`, console `/h2-console`) |
-| Swagger | http://localhost:8082/swagger-ui.html (springdoc ajouté en S5 avec les contrôleurs) |
+| Swagger | http://localhost:8082/swagger-ui.html |
 | Route Gateway | `/api/parcours/**`, `/api/sujets/**`, `/api/recommandations/**` → `lb://content-service` |
 | Défi technique | Moteur de recommandation à règles (erreurs récurrentes × catalogue) |
 
@@ -32,7 +32,7 @@ Diagramme : `Documentation/Diagrams/MS2-Content-Service/MS2_content-service_diag
 
 - `apprenantId` et `auteurId` = identifiant Keycloak : **référence par identifiant, jamais de clé étrangère** vers un autre service.
 - `relances` et `competencesCiblees` sont des `@ElementCollection` (tables `sujet_relance`, `sujet_competence`).
-- Les **recommandations ne sont pas stockées** : elles sont calculées à la demande en croisant `ProfilErreurs.typeErreur` avec `SujetOral.competencesCiblees`.
+- Les **recommandations ne sont pas stockées** : elles sont calculées à la demande en croisant les types d'erreur de l'apprenant avec `SujetOral.competencesCiblees`.
 
 ## 4. Contrat d'API (via la Gateway)
 
@@ -49,7 +49,7 @@ Diagramme : `Documentation/Diagrams/MS2-Content-Service/MS2_content-service_diag
 | GET | `/api/recommandations?apprenantId=&langue=` | Sujets recommandés selon les erreurs récurrentes | APPRENANT (lui-même) / FORMATEUR | 200, 400, 401, 403 |
 
 401 = jeton absent ou invalide, 403 = rôle insuffisant (Keycloak, S8).
-`/recommandations` ne renvoie pas 404 pour un apprenant inconnu : content-service ne possède pas les apprenants. Sans erreur connue, il renvoie les sujets du niveau (200).
+`/recommandations` ne renvoie pas 404 pour un apprenant inconnu : content-service ne possède pas les apprenants. Sans erreur connue, il renvoie une liste vide (200).
 
 ## 5. Interactions
 
@@ -57,22 +57,22 @@ content-service appelle **un seul** service, analysis-service (avec repli), et n
 
 | Type | Partenaire | Données échangées | Justification |
 |---|---|---|---|
-| Appelle (sync, OpenFeign) — à faire | analysis-service | `GET /api/analyses/apprenants/{id}/erreurs` | Recommander des sujets selon les erreurs de l'apprenant ; si analysis est indisponible : repli sur des recommandations génériques |
+| Appelle (sync, OpenFeign) | analysis-service | `GET /api/analyses/apprenants/{id}/erreurs` | Recommander des sujets selon les erreurs de l'apprenant ; si analysis est indisponible : repli Resilience4j sur la copie locale `ProfilErreurs` |
 | Appelé par (sync, OpenFeign) | objectif-service | `GET /api/parcours?langue=&niveau=`, `GET /api/parcours/{id}` | Rattacher un parcours de préparation à l'objectif de certification de l'apprenant |
 | Appelé par (sync, OpenFeign) | recording-service | `GET /api/sujets/{id}` | Vérifier le sujet d'un enregistrement |
 | Appelé par (sync, OpenFeign) | exam-service | `GET /api/sujets/aleatoire` | Tirer le sujet d'une épreuve blanche |
 | Consomme (async, RabbitMQ) | `analysis.completed` (analysis-service, queue `analysisCompletedContentQueue`) | eventId, apprenantId, langue, niveauEstime, erreursParType | Mettre à jour la copie locale `ProfilErreurs` sans que l'apprenant attende |
 
-**Moteur de recommandation (règles)** : pour l'apprenant et la langue demandés, prendre ses types d'erreur les plus fréquents dans `ProfilErreurs`, sélectionner les sujets de même langue et niveau dont `competencesCiblees` contient ce type, trier par nombre d'occurrences, garder les 5 premiers.
+**Moteur de recommandation (règles)** : pour l'apprenant et la langue demandés, prendre ses types d'erreur les plus fréquents (analysis-service, ou `ProfilErreurs` en repli), sélectionner les sujets de même langue dont `competencesCiblees` contient ce type, trier par nombre d'occurrences, garder les 5 premiers.
 
 **Idempotence** : avant de traiter un événement, vérifier si son `eventId` est dans `EvenementTraite` ; si oui, l'ignorer, sinon le traiter et l'enregistrer dans la même transaction.
 
 ## 6. Comportement en cas de panne
 - **analysis-service indisponible** : repli, les recommandations sont calculées sur la dernière copie locale `ProfilErreurs`.
 - **RabbitMQ indisponible** : les recommandations restent calculées sur la dernière copie locale `ProfilErreurs` ; les événements, en files durables, sont consommés au redémarrage.
-- **Message en échec** (payload invalide, erreur répétée) : 3 tentatives puis **Dead Letter Queue**.
+- **Message illisible** : il est journalisé puis ignoré.
 - **Événement reçu deux fois** : `eventId` déjà présent dans `EvenementTraite` → ignoré.
-- **content-service lui-même en panne** : ses appelants appliquent leur repli (exam-service : sujet en cache ; recording-service : retry ×3 puis 503 ; objectif-service : 503, l'objectif n'est pas créé).
+- **content-service lui-même en panne** : ses appelants renvoient 503 (exam-service : session non créée ; recording-service : enregistrement refusé ; objectif-service : objectif non créé).
 
 ## 7. Lancement
 ```bash

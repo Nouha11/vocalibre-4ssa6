@@ -2,8 +2,10 @@
 package tn.esprit.spring.recordingservice.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import tn.esprit.spring.recordingservice.entity.ConsentementAudio;
 import tn.esprit.spring.recordingservice.repository.ConsentementAudioRepository;
@@ -24,14 +26,16 @@ public class ConsentementAudioService {
 
         // Vérifier si un consentement existe déjà
         if (consentementAudioRepository.existsByEnregistrement_Id(enregistrementId)) {
-            throw new IllegalStateException(
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
                     "Un consentement existe déjà pour cet enregistrement."
             );
         }
 
         // Vérifier que le consentement est accepté
         if (!Boolean.TRUE.equals(consentement.getAccepte())) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "Le consentement audio doit être accepté pour envoyer un enregistrement."
             );
         }

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1090" viewBox="0 0 1500 1090" font-family="Arial, Helvetica, sans-serif" font-size="12">
   <defs>
     <marker id="arrowGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#777"/></marker>
     <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#d6a43a"/></marker>
@@ -7,9 +7,9 @@
     <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#b85450"/></marker>
     <marker id="diamond" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#333"/></marker>
   </defs>
-  <rect width="1500" height="820" fill="#ffffff"/>
+  <rect width="1500" height="1090" fill="#ffffff"/>
   <text x="750" y="30" font-size="20" font-weight="bold" text-anchor="middle">certification-service (MS5) – Diagramme de classes</text>
-  <text x="750" y="53" fill="#555" font-size="13" text-anchor="middle">Base H2 · 3 entités · aucune clé étrangère vers un autre service · appel synchrone OpenFeign vers exam-service</text>
+  <text x="750" y="53" fill="#555" font-size="13" text-anchor="middle">Base H2 · 3 entités + 1 table technique · aucune clé étrangère vers un autre service · appel OpenFeign vers exam-service · RabbitMQ</text>
   <rect x="450" y="85" width="340" height="82" fill="#f2f2f2" stroke="#888"/>
   <rect x="450" y="85" width="340" height="40" fill="#f2f2f2" stroke="#888"/>
   <text x="620" y="101" fill="#555" text-anchor="middle">«external · Keycloak»</text>
@@ -117,17 +117,59 @@
   <text x="1283" y="604" fill="#555">contient</text>
   <path d="M1460,290 L1485,290 L1485,130 L1460,130" fill="none" stroke="#2b6cb0" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
   <text x="1478" y="210" font-size="10" fill="#2b6cb0" text-anchor="middle" transform="rotate(-90 1478 210)">HTTP via Eureka (OpenFeign)</text>
-  <path d="M40,660 L390,660 L410,680 L410,810 L40,810 Z" fill="#f7f7f7" stroke="#999"/>
-  <text x="50" y="680" font-weight="bold">Légende</text>
-  <line x1="50" y1="696" x2="80" y2="696" stroke="#333"/>
-  <text x="88" y="700" fill="#000">composition / association</text>
-  <line x1="50" y1="714" x2="80" y2="714" stroke="#777" stroke-dasharray="6,4"/>
-  <text x="88" y="718" fill="#000">référence par identifiant vers un autre service</text>
-  <line x1="50" y1="732" x2="80" y2="732" stroke="#333" stroke-dasharray="6,4"/>
-  <text x="88" y="736" fill="#000">dépendance (règle métier)</text>
-  <line x1="50" y1="750" x2="80" y2="750" stroke="#2b6cb0" stroke-dasharray="6,4"/>
-  <text x="88" y="754" fill="#2b6cb0">appel synchrone OpenFeign</text>
-  <text x="50" y="778" fill="#444" font-size="11">Les énumérations sont utilisées par les entités au-dessus.</text>
-  <text x="50" y="792" fill="#444" font-size="11">Épreuve réussie : même langue, note validée et</text>
-  <text x="50" y="806" fill="#444" font-size="11">noteFinale ≥ noteMinimale de la règle du niveau.</text>
+  <path d="M40,620 L390,620 L410,640 L410,795 L40,795 Z" fill="#f7f7f7" stroke="#999"/>
+  <text x="50" y="640" font-weight="bold">Légende</text>
+  <line x1="50" y1="656" x2="80" y2="656" stroke="#333"/>
+  <text x="88" y="660" fill="#000">composition / association</text>
+  <line x1="50" y1="674" x2="80" y2="674" stroke="#777" stroke-dasharray="6,4"/>
+  <text x="88" y="678" fill="#000">référence par identifiant vers un autre service</text>
+  <line x1="50" y1="692" x2="80" y2="692" stroke="#333" stroke-dasharray="6,4"/>
+  <text x="88" y="696" fill="#000">dépendance (règle métier)</text>
+  <line x1="50" y1="710" x2="80" y2="710" stroke="#2b6cb0" stroke-dasharray="6,4"/>
+  <text x="88" y="714" fill="#2b6cb0">appel synchrone OpenFeign</text>
+  <line x1="50" y1="728" x2="80" y2="728" stroke="#b85450" stroke-dasharray="6,4"/>
+  <text x="88" y="732" fill="#b85450">événement asynchrone RabbitMQ</text>
+  <text x="50" y="756" fill="#444" font-size="11">Les énumérations sont utilisées par les entités au-dessus.</text>
+  <text x="50" y="770" fill="#444" font-size="11">Épreuve réussie : même langue, note validée et</text>
+  <text x="50" y="784" fill="#444" font-size="11">noteFinale ≥ noteMinimale de la règle du niveau.</text>
+  <rect x="40" y="900" width="260" height="112" fill="#fdecea" stroke="#b85450"/>
+  <rect x="40" y="900" width="260" height="40" fill="#fdecea" stroke="#b85450"/>
+  <text x="170" y="916" fill="#b85450" text-anchor="middle">«broker»</text>
+  <text x="170" y="932" fill="#000" font-weight="bold" text-anchor="middle">RabbitMQ</text>
+  <text x="50" y="958" fill="#000">files :</text>
+  <text x="50" y="973" fill="#000">examGradedQueue</text>
+  <text x="50" y="988" fill="#000">levelEstimatedQueue</text>
+  <rect x="420" y="850" width="320" height="82" fill="#fdecea" stroke="#b85450"/>
+  <rect x="420" y="850" width="320" height="40" fill="#fdecea" stroke="#b85450"/>
+  <text x="580" y="866" fill="#b85450" text-anchor="middle">«Service · consommateur RabbitMQ»</text>
+  <text x="580" y="882" fill="#000" font-weight="bold" text-anchor="middle">ExamGradedListener</text>
+  <text x="430" y="908" fill="#000">+ recevoir(message : String)</text>
+  <rect x="420" y="970" width="320" height="82" fill="#fdecea" stroke="#b85450"/>
+  <rect x="420" y="970" width="320" height="40" fill="#fdecea" stroke="#b85450"/>
+  <text x="580" y="986" fill="#b85450" text-anchor="middle">«Service · producteur RabbitMQ»</text>
+  <text x="580" y="1002" fill="#000" font-weight="bold" text-anchor="middle">LevelEstimatedProducer</text>
+  <text x="430" y="1028" fill="#000">+ publier(niveauEstime)</text>
+  <rect x="820" y="860" width="330" height="127" fill="#f5f5f5" stroke="#888"/>
+  <rect x="820" y="860" width="330" height="40" fill="#f5f5f5" stroke="#888"/>
+  <text x="985" y="876" fill="#555" text-anchor="middle">«Service»</text>
+  <text x="985" y="892" fill="#000" font-weight="bold" text-anchor="middle">CertificationServiceImpl</text>
+  <text x="830" y="918" fill="#000">+ traiterExamGraded(eventId, …, noteFinale)</text>
+  <text x="830" y="933" fill="#000">+ mettreAJourNiveauEstime(…)</text>
+  <text x="830" y="948" fill="#000">+ emettreAttestation(request)</text>
+  <text x="830" y="963" fill="#555">note ≥ noteMinimale → NiveauEstime mis à jour</text>
+  <rect x="1210" y="870" width="250" height="112" fill="#f2f2f2" stroke="#888"/>
+  <rect x="1210" y="870" width="250" height="40" fill="#f2f2f2" stroke="#888"/>
+  <text x="1335" y="886" fill="#555" text-anchor="middle">«Entity · table technique»</text>
+  <text x="1335" y="902" fill="#000" font-weight="bold" text-anchor="middle">EvenementTraite</text>
+  <text x="1220" y="928" fill="#000">- eventId : String «PK»</text>
+  <text x="1220" y="943" fill="#000">- type : String</text>
+  <text x="1220" y="958" fill="#000">- dateTraitement : LocalDateTime</text>
+  <path d="M300,940 L355,940 L355,890 L418,890" fill="none" stroke="#b85450" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
+  <text x="414" y="884" fill="#b85450" font-size="10" text-anchor="end">exam.graded</text>
+  <path d="M420,1010 L355,1010 L355,980 L302,980" fill="none" stroke="#b85450" stroke-dasharray="6,4" marker-end="url(#arrowRed)"/>
+  <text x="414" y="1024" fill="#b85450" font-size="10" text-anchor="end">level.estimated</text>
+  <path d="M740,890 L818,890" fill="none" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arrowBlack)"/>
+  <path d="M820,960 L780,960 L780,1010 L742,1010" fill="none" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arrowBlack)"/>
+  <path d="M1150,920 L1208,920" fill="none" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arrowBlack)"/>
+  <text x="1335" y="1000" fill="#555" font-size="11" text-anchor="middle">eventId déjà présent → message ignoré</text>
 </svg>

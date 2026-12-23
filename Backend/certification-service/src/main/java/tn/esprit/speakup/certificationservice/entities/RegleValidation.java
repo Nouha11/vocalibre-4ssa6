@@ -9,7 +9,7 @@ import tn.esprit.speakup.certificationservice.enums.NiveauCECRL;
 
 /**
  * Règle métier définissant les conditions d'éligibilité pour chaque niveau CECRL.
- * Ex : pour obtenir B2, il faut noteMinimale=14.0 sur au moins 2 sessions.
+ * Ex : pour obtenir B2, il faut noteMinimale=12.0 sur au moins 2 sessions.
  */
 @Entity
 @Table(name = "regle_validation")

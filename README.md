@@ -79,10 +79,9 @@ Détail : `Documentation/Appels_Synchrones.txt`.
 
 Détail (queues et champs des messages) : `Documentation/Appels_Asynchrones.txt`.
 
-### En cours et à venir
-- En cours : intégration RabbitMQ de `recording-service` (`audio.received` et `analysis.completed`).
+### État et suite
 - `analysis-service` utilise une analyse simulée (pas de vrai moteur de transcription).
-- À venir : frontend Angular, Keycloak, Config Server, Docker Compose, stockage MinIO.
+- Restent à faire : frontend Angular, Keycloak, Config Server, Docker Compose, stockage MinIO.
 
 ## 4. Structure du dépôt
 ```

@@ -14,9 +14,6 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  *   <li>H2 Console → http://localhost:8087/h2-console  (JDBC: jdbc:h2:mem:certdb)</li>
  *   <li>Health   → http://localhost:8087/actuator/health</li>
  * </ul>
- *
- * <p>Dépendances à ajouter en S5-S7 :
- *   Eureka Client, Config Client, OpenFeign, Resilience4j, Spring AMQP (RabbitMQ).
  */
 @SpringBootApplication
 @EnableDiscoveryClient
