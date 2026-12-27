@@ -1,5 +1,8 @@
 package tn.esprit.spring.objectifservice.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -12,6 +15,26 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // ---------- Erreurs distantes (OpenFeign vers certification-service / content-service) ----------
+
+    // Ressource introuvable chez le service appele
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<Map<String, Object>> distantIntrouvable(FeignException.NotFound e) {
+        return corps(HttpStatus.NOT_FOUND, "Ressource introuvable dans " + service(e));
+    }
+
+    // Reponse JSON illisible pour le DTO
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<Map<String, Object>> decode(DecodeException e) {
+        return corps(HttpStatus.BAD_GATEWAY, "Reponse illisible de " + service(e));
+    }
+
+    // Service arrete ou absent d'Eureka (et toute autre erreur distante)
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<Map<String, Object>> indisponible(FeignException e) {
+        return corps(HttpStatus.SERVICE_UNAVAILABLE, service(e) + " indisponible");
+    }
 
     // ---------- Regles metier et requete recue ----------
 
@@ -43,6 +66,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> jsonIllisible(HttpMessageNotReadableException e) {
         return corps(HttpStatus.BAD_REQUEST, "Corps de requete invalide (JSON, date ou valeur d'enum)");
+    }
+
+    /** Nom du service appele, lu dans l'URL Feign (ex. http://certification-service/api/regles). */
+    private String service(FeignException e) {
+        if (e.request() != null && e.request().url() != null) {
+            String url = e.request().url().replaceFirst("^https?://", "");
+            int slash = url.indexOf('/');
+            return slash > 0 ? url.substring(0, slash) : url;
+        }
+        return "le service distant";
     }
 
     private ResponseEntity<Map<String, Object>> corps(HttpStatus statut, String message) {
