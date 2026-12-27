@@ -8,6 +8,7 @@ import tn.esprit.spring.objectifservice.client.ContentClient;
 import tn.esprit.spring.objectifservice.dto.*;
 import tn.esprit.spring.objectifservice.entity.ObjectifCertification;
 import tn.esprit.spring.objectifservice.entity.enums.Certification;
+import tn.esprit.spring.objectifservice.entity.enums.Langue;
 import tn.esprit.spring.objectifservice.entity.enums.NiveauCECRL;
 import tn.esprit.spring.objectifservice.entity.enums.StatutObjectif;
 import tn.esprit.spring.objectifservice.exception.BadRequestException;
@@ -108,6 +109,22 @@ public class ObjectifService {
             objectif.setStatut(req.statut());
         }
         return repository.save(objectif);
+    }
+
+    /**
+     * level.estimated : passe a ATTEINT les objectifs EN_COURS de l'apprenant dans cette langue
+     * dont le niveau vise est atteint (niveau estime superieur ou egal au niveau cible).
+     * Un message recu deux fois ne change rien : l'objectif n'est plus EN_COURS.
+     */
+    @Transactional
+    public int marquerAtteints(String apprenantId, Langue langue, NiveauCECRL niveauEstime) {
+        List<ObjectifCertification> atteints = repository
+                .findByApprenantIdAndLangueAndStatut(apprenantId, langue, StatutObjectif.EN_COURS).stream()
+                .filter(o -> niveauEstime.compareTo(o.getNiveauCible()) >= 0)
+                .toList();
+        atteints.forEach(o -> o.setStatut(StatutObjectif.ATTEINT));
+        repository.saveAll(atteints);
+        return atteints.size();
     }
 
     @Transactional
