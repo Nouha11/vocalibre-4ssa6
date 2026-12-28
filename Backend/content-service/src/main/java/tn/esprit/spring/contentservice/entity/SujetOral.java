@@ -1,6 +1,8 @@
 package tn.esprit.spring.contentservice.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,6 +29,7 @@ public class SujetOral {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
     @Column(nullable = false, length = 300)
     private String intitule;
 
@@ -34,14 +37,17 @@ public class SujetOral {
     private String theme;
 
     @Enumerated(EnumType.STRING)
+    @NotNull
     @Column(nullable = false, length = 2)
     private Langue langue;
 
     @Enumerated(EnumType.STRING)
+    @NotNull
     @Column(nullable = false, length = 2)
     private NiveauCECRL niveau;
 
     @Enumerated(EnumType.STRING)
+    @NotNull
     @Column(nullable = false, length = 30)
     private TypeTache typeTache;
 

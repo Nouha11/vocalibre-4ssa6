@@ -19,6 +19,7 @@ import tn.esprit.speakup.exam.exception.ResourceNotFoundException;
 import tn.esprit.speakup.exam.model.EtapeSession;
 import tn.esprit.speakup.exam.model.SessionExamen;
 import tn.esprit.speakup.exam.model.enums.StatutSession;
+import tn.esprit.speakup.exam.repository.EtapeSessionRepository;
 import tn.esprit.speakup.exam.repository.SessionExamenRepository;
 
 @Service
@@ -27,6 +28,7 @@ public class SessionService {
 
     private final ContentClient contentClient;
     private final SessionExamenRepository repository;
+    private final EtapeSessionRepository etapeRepository;
 
     public SessionResponse creer(SessionRequest req) {
 
@@ -112,6 +114,9 @@ public class SessionService {
                         "Question " + req.ordre() + " introuvable dans la session " + sessionId));
         if (etape.getEnregistrementId() != null) {
             throw new ConflictException("L'étape " + etape.getOrdre() + " a déjà un enregistrement");
+        }
+        if (etapeRepository.findByEnregistrementId(req.enregistrementId()).isPresent()) {
+            throw new ConflictException("L'enregistrement " + req.enregistrementId() + " est déjà associé à une étape");
         }
         etape.setEnregistrementId(req.enregistrementId());
         session.setStatut(StatutSession.EN_ANALYSE); // l'analyse IA arrivera par analysis.completed

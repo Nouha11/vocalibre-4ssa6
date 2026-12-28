@@ -6,6 +6,7 @@ import java.util.function.ToDoubleFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import feign.FeignException;
@@ -17,11 +18,13 @@ import tn.esprit.speakup.exam.dto.SessionDto;
 import tn.esprit.speakup.exam.exception.ConflictException;
 import tn.esprit.speakup.exam.exception.ResourceNotFoundException;
 import tn.esprit.speakup.exam.exception.ServiceIndisponibleException;
+import tn.esprit.speakup.exam.model.AnalyseRecue;
 import tn.esprit.speakup.exam.model.EtapeSession;
 import tn.esprit.speakup.exam.model.NoteExamen;
 import tn.esprit.speakup.exam.model.SessionExamen;
 import tn.esprit.speakup.exam.model.enums.StatutSession;
 import tn.esprit.speakup.exam.producer.ExamGradedProducer;
+import tn.esprit.speakup.exam.repository.AnalyseRecueRepository;
 import tn.esprit.speakup.exam.repository.EtapeSessionRepository;
 import tn.esprit.speakup.exam.repository.SessionExamenRepository;
 
@@ -34,36 +37,55 @@ public class NoteService {
 
     private final SessionExamenRepository sessionRepository;
     private final EtapeSessionRepository etapeRepository;
+    private final AnalyseRecueRepository analyseRecueRepository;
     private final FeedbackClient feedbackClient;
     private final ExamGradedProducer examGradedProducer;
 
-    // ---------- analysis.completed : enregistrer les scores d'une étape ----------
+    // ---------- analysis.completed : garder l'analyse, puis l'appliquer à son étape ----------
 
     @Transactional
     public void enregistrerAnalyse(String analyseId, Long enregistrementId, double prononciation,
                                    double fluidite, double intonation, double lexique,
                                    double grammaire, double coherence) {
 
+        analyseRecueRepository.save(new AnalyseRecue(enregistrementId, analyseId, prononciation,
+                fluidite, intonation, lexique, grammaire, coherence));
+    }
+
+    /**
+     * Appelée après la réception de l'analyse ET après l'association de la réponse :
+     * l'ordre d'arrivée des deux n'a donc pas d'importance.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void appliquerAnalyse(Long enregistrementId) {
+
         EtapeSession etape = etapeRepository.findByEnregistrementId(enregistrementId).orElse(null);
         if (etape == null) {
-            // enregistrement d'entraînement, pas d'une épreuve blanche : rien à faire
-            log.info("analysis.completed ignoré : enregistrement {} hors épreuve", enregistrementId);
+            // enregistrement d'entraînement, ou réponse pas encore associée à la session
+            log.info("Enregistrement {} : pas (encore) associé à une épreuve", enregistrementId);
             return;
         }
+        AnalyseRecue analyse = analyseRecueRepository.findById(enregistrementId).orElse(null);
+        if (analyse == null) {
+            return; // l'analyse n'est pas encore arrivée
+        }
+        Long sessionId = etape.getSessionExamen().getId();
+        sessionRepository.verrouiller(sessionId);
+        SessionExamen session = sessionRepository.findById(sessionId).orElseThrow();
+        String analyseId = analyse.getAnalyseId();
         if (analyseId.equals(etape.getAnalyseId())) {
             log.info("analysis.completed déjà traité (analyseId={}) : ignoré", analyseId);
             return; // message reçu deux fois
         }
 
         etape.setAnalyseId(analyseId);
-        etape.setPrononciation(prononciation);
-        etape.setFluidite(fluidite);
-        etape.setIntonation(intonation);
-        etape.setLexique(lexique);
-        etape.setGrammaire(grammaire);
-        etape.setCoherence(coherence);
+        etape.setPrononciation(analyse.getPrononciation());
+        etape.setFluidite(analyse.getFluidite());
+        etape.setIntonation(analyse.getIntonation());
+        etape.setLexique(analyse.getLexique());
+        etape.setGrammaire(analyse.getGrammaire());
+        etape.setCoherence(analyse.getCoherence());
 
-        SessionExamen session = etape.getSessionExamen();
         boolean toutesAnalysees = session.getEtapes().stream().allMatch(e -> e.getAnalyseId() != null);
         if (toutesAnalysees) {
             calculerNoteEstimee(session);

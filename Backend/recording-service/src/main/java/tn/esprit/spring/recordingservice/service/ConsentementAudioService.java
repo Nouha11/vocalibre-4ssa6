@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import tn.esprit.spring.recordingservice.entity.ConsentementAudio;
 import tn.esprit.spring.recordingservice.repository.ConsentementAudioRepository;
+import tn.esprit.spring.recordingservice.repository.EnregistrementRepository;
 
 import java.util.Optional;
 
@@ -18,11 +19,19 @@ import java.util.Optional;
 public class ConsentementAudioService {
 
     private final ConsentementAudioRepository consentementAudioRepository;
+    private final EnregistrementRepository enregistrementRepository;
 
     // 1. Ajouter un consentement
     public ConsentementAudio ajouter(ConsentementAudio consentement) {
 
+        // Vérifier que l'enregistrement est indiqué et existe
+        if (consentement.getEnregistrement() == null || consentement.getEnregistrement().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "enregistrement.id est obligatoire");
+        }
         Long enregistrementId = consentement.getEnregistrement().getId();
+        if (!enregistrementRepository.existsById(enregistrementId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Enregistrement " + enregistrementId + " introuvable");
+        }
 
         // Vérifier si un consentement existe déjà
         if (consentementAudioRepository.existsByEnregistrement_Id(enregistrementId)) {

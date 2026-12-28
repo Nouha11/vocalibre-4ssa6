@@ -52,7 +52,9 @@ public class SessionController {
     @PostMapping("/{id}/reponses")
     public ResponseEntity<SessionDto> associerReponse(@PathVariable Long id,
                                                       @Valid @RequestBody ReponseRequest req) {
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(sessionService.associerReponse(id, req));
+        sessionService.associerReponse(id, req);
+        noteService.appliquerAnalyse(req.enregistrementId()); // si l'analyse est déjà arrivée
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(sessionService.detail(id));
     }
 
     // 6. Consulter la note de l'épreuve (null tant qu'aucune note n'existe)

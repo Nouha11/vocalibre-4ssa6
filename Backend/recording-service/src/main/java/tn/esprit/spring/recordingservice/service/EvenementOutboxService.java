@@ -2,7 +2,9 @@
 package tn.esprit.spring.recordingservice.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import tn.esprit.spring.recordingservice.entity.EvenementOutbox;
 import tn.esprit.spring.recordingservice.entity.enums.StatutEvenement;
@@ -52,7 +54,8 @@ public class EvenementOutboxService {
 
         EvenementOutbox evenement =
                 evenementOutboxRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException(
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
                                 "Événement introuvable : " + id
                         ));
 

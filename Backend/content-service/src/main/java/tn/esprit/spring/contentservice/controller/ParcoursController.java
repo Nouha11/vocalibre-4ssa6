@@ -2,6 +2,9 @@ package tn.esprit.spring.contentservice.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +24,8 @@ import java.util.List;
 public class ParcoursController {
 
     /** Corps de requete : un parcours et la liste ordonnee des id de ses sujets. */
-    public record ParcoursRequest(String titre, String description, Langue langue, NiveauCECRL niveau,
+    public record ParcoursRequest(@NotBlank String titre, String description,
+                                  @NotNull Langue langue, @NotNull NiveauCECRL niveau,
                                   String auteurId, List<Long> sujetIds) {}
 
     private final ParcoursRepository repository;
@@ -47,13 +51,13 @@ public class ParcoursController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Creer un parcours (role FORMATEUR a partir de S8)")
-    public Parcours creer(@RequestBody ParcoursRequest req) {
+    public Parcours creer(@Valid @RequestBody ParcoursRequest req) {
         return repository.save(remplir(new Parcours(), req));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un parcours (son auteur, a partir de S8)")
-    public Parcours modifier(@PathVariable Long id, @RequestBody ParcoursRequest req) {
+    public Parcours modifier(@PathVariable Long id, @Valid @RequestBody ParcoursRequest req) {
         return repository.save(remplir(trouver(id), req));
     }
 

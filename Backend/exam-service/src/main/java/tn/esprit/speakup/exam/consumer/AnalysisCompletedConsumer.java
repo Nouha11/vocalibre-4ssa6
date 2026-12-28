@@ -26,15 +26,17 @@ public class AnalysisCompletedConsumer {
         log.info("analysis.completed reçu : {}", message);
         try {
             JsonNode m = objectMapper.readTree(message);
+            long enregistrementId = m.path("enregistrementId").asLong();
             noteService.enregistrerAnalyse(
                     m.path("analyseId").asString(),
-                    m.path("enregistrementId").asLong(),
+                    enregistrementId,
                     m.path("prononciation").asDouble(),
                     m.path("fluidite").asDouble(),
                     m.path("intonation").asDouble(),
                     m.path("lexique").asDouble(),
                     m.path("grammaire").asDouble(),
                     m.path("coherence").asDouble());
+            noteService.appliquerAnalyse(enregistrementId);
         } catch (Exception e) {
             // on journalise sans relancer : sinon RabbitMQ renverrait le message en boucle
             log.error("analysis.completed non traité : {}", e.getMessage());

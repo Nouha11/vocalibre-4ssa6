@@ -2,6 +2,7 @@ package tn.esprit.spring.contentservice.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -57,7 +58,7 @@ public class SujetOralController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Creer un sujet (role FORMATEUR a partir de S8)")
-    public SujetOral creer(@RequestBody SujetOral sujet) {
+    public SujetOral creer(@Valid @RequestBody SujetOral sujet) {
         sujet.setId(null);
         return repository.save(sujet);
     }

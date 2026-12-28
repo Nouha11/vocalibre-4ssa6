@@ -22,11 +22,13 @@ import tn.esprit.speakup.exam.dto.CorrectionDto;
 import tn.esprit.speakup.exam.dto.SessionDto;
 import tn.esprit.speakup.exam.exception.ConflictException;
 import tn.esprit.speakup.exam.exception.ServiceIndisponibleException;
+import tn.esprit.speakup.exam.model.AnalyseRecue;
 import tn.esprit.speakup.exam.model.EtapeSession;
 import tn.esprit.speakup.exam.model.SessionExamen;
 import tn.esprit.speakup.exam.model.enums.Langue;
 import tn.esprit.speakup.exam.model.enums.StatutSession;
 import tn.esprit.speakup.exam.producer.ExamGradedProducer;
+import tn.esprit.speakup.exam.repository.AnalyseRecueRepository;
 import tn.esprit.speakup.exam.repository.EtapeSessionRepository;
 import tn.esprit.speakup.exam.repository.SessionExamenRepository;
 
@@ -36,6 +38,7 @@ class NoteServiceTest {
 
     @Mock SessionExamenRepository sessionRepository;
     @Mock EtapeSessionRepository etapeRepository;
+    @Mock AnalyseRecueRepository analyseRecueRepository;
     @Mock FeedbackClient feedbackClient;
     @Mock ExamGradedProducer examGradedProducer;
     @InjectMocks NoteService noteService;
@@ -105,13 +108,27 @@ class NoteServiceTest {
         when(etapeRepository.findByEnregistrementId(100L)).thenReturn(Optional.of(session.getEtapes().get(0)));
         when(etapeRepository.findByEnregistrementId(101L)).thenReturn(Optional.of(session.getEtapes().get(1)));
 
-        noteService.enregistrerAnalyse("an-1", 100L, 50, 50, 50, 50, 50, 50);
+        when(analyseRecueRepository.findById(100L)).thenReturn(Optional.of(new AnalyseRecue(100L, "an-1", 50, 50, 50, 50, 50, 50)));
+        // étape 2 : prononciation 90, le reste 70 -> moyennes : prononciation 70, autres 60
+        when(analyseRecueRepository.findById(101L)).thenReturn(Optional.of(new AnalyseRecue(101L, "an-2", 90, 70, 70, 70, 70, 70)));
+
+        noteService.appliquerAnalyse(100L);
         assertNull(session.getNoteExamen()); // une seule étape analysée : pas encore de note
 
-        // étape 2 : prononciation 90, le reste 70 -> moyennes : prononciation 70, autres 60
-        noteService.enregistrerAnalyse("an-2", 101L, 90, 70, 70, 70, 70, 70);
+        noteService.appliquerAnalyse(101L);
         // pondéré sur 100 : 70*0.20 + 60*0.80 = 62 -> 62 / 5 = 12.4 sur 20
         assertEquals(12.4, session.getNoteExamen().getNoteEstimee());
         assertEquals(StatutSession.NOTEE, session.getStatut());
+    }
+
+    @Test
+    void analyseArriveeAvantLaReponse_estGardee() {
+        when(etapeRepository.findByEnregistrementId(100L)).thenReturn(Optional.empty());
+
+        noteService.enregistrerAnalyse("an-1", 100L, 50, 50, 50, 50, 50, 50);
+        noteService.appliquerAnalyse(100L); // pas encore d'étape : aucune erreur
+
+        verify(analyseRecueRepository).save(any(AnalyseRecue.class));
+        assertNull(session.getNoteExamen());
     }
 }
