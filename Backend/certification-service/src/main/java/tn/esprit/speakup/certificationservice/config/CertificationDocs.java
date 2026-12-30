@@ -49,6 +49,7 @@ public class CertificationDocs {
                 if (path.startsWith("/api/regles") && op.getRequestBody() != null)
                     error(op, "409", "Une règle existe déjà pour ce niveau");
                 if (path.equals("/api/attestations") && method == PathItem.HttpMethod.POST) {
+                    error(op, "409", "Une attestation active existe déjà pour cet apprenant, cette langue et ce niveau");
                     error(op, "422", "Niveau, règle ou épreuves insuffisantes");
                     error(op, "503", "Service des examens indisponible");
                 }

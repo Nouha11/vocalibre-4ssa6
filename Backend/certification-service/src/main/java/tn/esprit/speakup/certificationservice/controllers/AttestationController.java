@@ -18,7 +18,7 @@ import java.util.List;
  *
  * POST   /api/attestations                        → émettre une attestation
  * GET    /api/attestations/apprenant/{id}         → liste des attestations d'un apprenant
- * GET    /api/attestations/verifier/{code}        → vérifier via code QR (public)
+ * GET    /api/attestations/verifier/{code}        → vérifier par code
  * PATCH  /api/attestations/{id}/revoquer          → révoquer une attestation
  */
 @RestController
@@ -51,7 +51,7 @@ public class AttestationController {
     }
 
     @GetMapping("/verifier/{codeVerification}")
-    @Operation(summary = "Vérifier une attestation via son code QR (accès public)")
+    @Operation(summary = "Vérifier une attestation par son code")
     public ResponseEntity<AttestationResponse> verifier(
             @PathVariable String codeVerification) {
         return ResponseEntity.ok(certificationService.verifierAttestation(codeVerification));

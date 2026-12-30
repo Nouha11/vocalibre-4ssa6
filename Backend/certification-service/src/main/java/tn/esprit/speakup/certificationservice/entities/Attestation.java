@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
  * Générée en PDF + QR code après vérification d'éligibilité.
  */
 @Entity
-@Table(name = "attestation")
+@Table(name = "attestation", uniqueConstraints = @UniqueConstraint(
+        name = "uk_attestation_active", columnNames = {"apprenant_id","langue","niveau_atteint","active"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,7 +31,7 @@ public class Attestation {
     private String numero;
 
     /** keycloakId de l'apprenant */
-    @Column(nullable = false)
+    @Column(name = "apprenant_id", nullable = false)
     private String apprenantId;
 
     /** Copie figée du nom de l'apprenant (identité gérée par Keycloak) */
@@ -41,7 +42,7 @@ public class Attestation {
     private Langue langue;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "niveau_atteint", nullable = false)
     private NiveauCECRL niveauAtteint;
 
     private LocalDateTime dateEmission;
@@ -53,4 +54,14 @@ public class Attestation {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutAttestation statut;
+
+    // H2 autorise plusieurs NULL dans une clé unique : conserver les révocations.
+    @Column(name = "active")
+    private Boolean active;
+
+    @PrePersist
+    @PreUpdate
+    void calculerActivite() {
+        active = statut == StatutAttestation.EMISE ? Boolean.TRUE : null;
+    }
 }
