@@ -1,0 +1,42 @@
+# Keycloak : importe le realm du projet (ConfigMap creee a partir de Keycloak/Vocalibre-realm.json)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak }
+    spec:
+      containers:
+        - name: keycloak
+          image: keycloak/keycloak:26.3.1
+          args: [start-dev, --http-port=8099, --import-realm]
+          ports: [{ containerPort: 8099 }]
+          env:
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin }
+            # adresse ecrite dans les jetons (champ "iss"), la meme que dans docker-compose.yml
+            - { name: KC_HOSTNAME, value: "http://localhost:8099" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+          readinessProbe:
+            httpGet: { path: /realms/Vocalibre, port: 8099 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 500Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          volumeMounts: [{ name: realm, mountPath: /opt/keycloak/data/import }]
+      volumes:
+        - name: realm
+          configMap: { name: keycloak-realm }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  type: NodePort
+  selector: { app: keycloak }
+  ports: [{ port: 8099, nodePort: 30099 }]
