@@ -18,7 +18,7 @@ import java.util.List;
  *
  * POST   /api/attestations                        → émettre une attestation
  * GET    /api/attestations/apprenant/{id}         → liste des attestations d'un apprenant
- * GET    /api/attestations/verifier/{code}        → vérifier via code QR (public)
+ * GET    /api/attestations/verifier/{code}        → vérifier par code
  * PATCH  /api/attestations/{id}/revoquer          → révoquer une attestation
  */
 @RestController
@@ -33,6 +33,12 @@ public class AttestationController {
     @Operation(summary = "Émettre une attestation de niveau")
     public ResponseEntity<AttestationResponse> emettreAttestation(
             @Valid @RequestBody AttestationRequest request) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+                && auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
+                && !auth.getName().equals(request.apprenantId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(certificationService.emettreAttestation(request));
     }
@@ -45,7 +51,7 @@ public class AttestationController {
     }
 
     @GetMapping("/verifier/{codeVerification}")
-    @Operation(summary = "Vérifier une attestation via son code QR (accès public)")
+    @Operation(summary = "Vérifier une attestation par son code")
     public ResponseEntity<AttestationResponse> verifier(
             @PathVariable String codeVerification) {
         return ResponseEntity.ok(certificationService.verifierAttestation(codeVerification));

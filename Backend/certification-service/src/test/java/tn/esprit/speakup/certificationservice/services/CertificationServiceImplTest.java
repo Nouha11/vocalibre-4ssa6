@@ -83,6 +83,12 @@ class CertificationServiceImplTest {
                         new NoteExamenDto(12L, 15.0, null, true)),
                 new SessionExamenDto(4L, APPRENANT_ID, Langue.FR, "B2", "VALIDEE",
                         new NoteExamenDto(13L, 10.5, null, true)),
+                new SessionExamenDto(1L, APPRENANT_ID, Langue.FR, "B2", "VALIDEE",
+                        new NoteExamenDto(10L, 14.0, null, true)),
+                new SessionExamenDto(6L, APPRENANT_ID, Langue.FR, "B1", "VALIDEE",
+                        new NoteExamenDto(15L, 18.0, null, true)),
+                new SessionExamenDto(7L, "autre", Langue.FR, "B2", "VALIDEE",
+                        new NoteExamenDto(16L, 18.0, null, true)),
                 new SessionExamenDto(5L, APPRENANT_ID, Langue.FR, "B2", "VALIDEE",
                         new NoteExamenDto(14L, 15.0, 11.5, true))
         );
