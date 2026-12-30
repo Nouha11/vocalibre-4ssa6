@@ -1,0 +1,70 @@
+# objectif-service (MS6) : plusieurs copies identiques derriere une seule adresse
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: objectif-service
+spec:
+  # "replicas" n'est pas fixe ici : on demarre avec 1 copie (elle cree les tables et les donnees de test),
+  # puis "kubectl scale" choisit le nombre de copies sans qu'un "kubectl apply" le remette a 1.
+  selector:
+    matchLabels: { app: objectif-service }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }   # mise a jour sans coupure
+  template:
+    metadata:
+      labels: { app: objectif-service }
+    spec:
+      # attend que MySQL reponde avant de lancer le service (ordre de demarrage)
+      initContainers:
+        - name: attendre-mysql
+          image: vocalibre/objectif-service:1.0
+          imagePullPolicy: IfNotPresent
+          command: [bash, -c, "until (echo > /dev/tcp/mysql/3306) 2>/dev/null; do echo 'attente de MySQL'; sleep 2; done"]
+      containers:
+        - name: objectif-service
+          image: vocalibre/objectif-service:1.0
+          imagePullPolicy: IfNotPresent                 # image locale, chargee par "kind load"
+          ports: [{ containerPort: 8086 }]
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/objectif_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql, key: password } }
+            - { name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE, value: "http://eureka:8761/eureka/" }
+            - { name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI, value: "http://localhost:8099/realms/Vocalibre" }
+            - { name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI, value: "http://keycloak:8099/realms/Vocalibre/protocol/openid-connect/certs" }
+            # RabbitMQ n'est pas dans ce cluster (voir README)
+            - { name: SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP, value: "false" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx256m" }
+            # nom du pod, visible dans /actuator/info : montre quelle copie a repondu
+            - name: INFO_APP_POD
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          # laisse 2 minutes au demarrage avant de surveiller le service
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8086 }
+            periodSeconds: 3
+            failureThreshold: 40
+          # ne repond plus -> Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8086 }
+            periodSeconds: 10
+          # pas pret -> le Service ne lui envoie plus de requetes
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8086 }
+            periodSeconds: 3
+          # avant l'arret : 5 s pour etre retire du Service et finir les requetes en cours
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          resources:
+            requests: { memory: 400Mi, cpu: 100m }
+            limits: { memory: 700Mi }
+---
+# Adresse unique : repartit les requetes entre les copies pretes (load balancing)
+apiVersion: v1
+kind: Service
+metadata:
+  name: objectif-service
+spec:
+  type: NodePort
+  selector: { app: objectif-service }
+  ports: [{ port: 8086, nodePort: 30086 }]

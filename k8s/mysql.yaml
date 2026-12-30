@@ -1,0 +1,55 @@
+# Base de donnees d'objectif-service
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql
+stringData:
+  password: root            # demonstration en local seulement
+---
+# Disque conserve meme si le pod MySQL est recree
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+spec:
+  strategy: { type: Recreate }     # jamais deux MySQL sur le meme disque
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports: [{ containerPort: 3306 }]
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql, key: password } }
+          readinessProbe:
+            tcpSocket: { port: 3306 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 400Mi, cpu: 100m }
+            limits: { memory: 800Mi }
+          volumeMounts: [{ name: donnees, mountPath: /var/lib/mysql }]
+      volumes:
+        - name: donnees
+          persistentVolumeClaim: { claimName: mysql }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  selector: { app: mysql }
+  ports: [{ port: 3306 }]

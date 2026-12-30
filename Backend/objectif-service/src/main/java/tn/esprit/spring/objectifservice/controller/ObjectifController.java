@@ -22,7 +22,7 @@ import java.util.List;
 @RestController
 @ApiResponses({
         @ApiResponse(responseCode = "401", description = "Jeton absent ou expire", content = @Content),
-        @ApiResponse(responseCode = "403", description = "Role insuffisant", content = @Content)
+        @ApiResponse(responseCode = "403", description = "Objectif d'un autre apprenant", content = @Content)
 })
 @RequestMapping("/api/objectifs")
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class ObjectifController {
     private final ObjectifService service;
 
     @GetMapping
-    @Operation(summary = "Lister les objectifs (filtres facultatifs apprenantId, certification)")
+    @Operation(summary = "Lister les objectifs (un apprenant ne recoit que les siens)")
     @ApiResponse(responseCode = "200", description = "Liste des objectifs")
     public List<ObjectifCertification> lister(@RequestParam(required = false) String apprenantId,
                                               @RequestParam(required = false) Certification certification) {

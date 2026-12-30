@@ -1,0 +1,64 @@
+# CI d'objectif-service (MS6) : a chaque push, GitHub lance les tests puis verifie l'image Docker.
+# Resultat : onglet "Actions" du depot.
+name: MS6 objectif-service
+
+on:
+  push:
+    paths: ['Backend/objectif-service/**', '.github/workflows/objectif-service.yml']
+  pull_request:
+    paths: ['Backend/objectif-service/**', '.github/workflows/objectif-service.yml']
+  workflow_dispatch:            # bouton "Run workflow" pour le lancer a la main
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. Compiler et lancer les tests (regles metier, acces, securite)
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Lancer les tests
+        working-directory: Backend/objectif-service
+        run: bash gradlew test --no-daemon
+      - name: Garder le rapport des tests
+        if: always()            # meme si un test echoue, pour voir lequel
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: Backend/objectif-service/build/reports/tests/test
+
+  # 2. Construire l'image et verifier qu'elle demarre, seulement si les tests passent
+  image:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t objectif-service:ci Backend/objectif-service
+      - name: Demarrer le service avec sa base MySQL
+        run: |
+          docker network create ci
+          docker run -d --name ci-mysql --network ci -e MYSQL_ROOT_PASSWORD=root mysql:8.4
+          docker run -d --name ci-objectif --network ci --restart on-failure -p 18086:8086 \
+            -e SPRING_DATASOURCE_URL="jdbc:mysql://ci-mysql:3306/objectif_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" \
+            -e SPRING_DATASOURCE_PASSWORD=root \
+            -e EUREKA_CLIENT_ENABLED=false \
+            -e SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP=false \
+            objectif-service:ci
+      - name: Verifier la sante (200) et le refus sans jeton (401)
+        run: |
+          curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:18086/actuator/health
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18086/api/objectifs)
+          echo "Sans jeton : $code"
+          test "$code" = 401
+      - name: Afficher les logs en cas d'erreur
+        if: failure()
+        run: docker logs ci-objectif
