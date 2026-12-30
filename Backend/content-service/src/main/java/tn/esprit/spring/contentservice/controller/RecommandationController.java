@@ -1,5 +1,8 @@
 package tn.esprit.spring.contentservice.controller;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Content;
 import java.util.Comparator;
 import java.util.List;
 
@@ -19,6 +22,10 @@ import tn.esprit.spring.contentservice.entity.enums.TypeErreur;
 import tn.esprit.spring.contentservice.repository.SujetOralRepository;
 
 @RestController
+@ApiResponses({
+        @ApiResponse(responseCode = "401", description = "Jeton absent ou expire", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Role insuffisant", content = @Content)
+})
 @RequestMapping("/api/recommandations")
 @RequiredArgsConstructor
 @Tag(name = "Recommandations", description = "Sujets cibles sur les erreurs recurrentes, calcules a la demande")
@@ -32,6 +39,8 @@ public class RecommandationController {
 
     @GetMapping
     @Operation(summary = "Sujets recommandes : erreurs frequentes (analysis-service, repli ProfilErreurs) x competencesCiblees")
+    @ApiResponse(responseCode = "200", description = "Sujets recommandes")
+    @ApiResponse(responseCode = "400", description = "apprenantId manquant", content = @Content)
     public List<Recommandation> recommander(@RequestParam String apprenantId,
                                             @RequestParam(required = false) Langue langue) {
         // Appel synchrone vers analysis ; si analysis est arrete -> repli sur la copie locale
