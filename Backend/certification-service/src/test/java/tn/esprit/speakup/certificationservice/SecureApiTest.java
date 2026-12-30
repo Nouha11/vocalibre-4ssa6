@@ -41,6 +41,28 @@ class SecureApiTest {
         assertThat(call("/api/attestations", "APPRENANT", "{\"apprenantId\":\"autre\",\"langue\":\"FR\"}").statusCode()).isEqualTo(403);
     }
 
+    @Test void metriques() throws Exception {
+        var res = call("/actuator/prometheus", "ADMIN", null);
+        assertThat(res.statusCode()).isEqualTo(200);
+        assertThat(res.body()).contains("ms5_attestations", "ms5_evenements_traites");
+    }
+
+    @Test void crudRegles() throws Exception {
+        String url = "/api/regles";
+        String body = "{\"niveau\":\"B1\",\"noteMinimale\":10,\"nbSessionsMin\":1}";
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var list = mapper.readTree(call(url, "ADMIN", null).body());
+        long id = java.util.stream.StreamSupport.stream(list.spliterator(), false)
+                .filter(n -> "B1".equals(n.path("niveau").asString())).findFirst().orElseThrow().path("id").asLong();
+        var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + url + "/" + id))
+                .header("Authorization", "Bearer ADMIN").header("Content-Type", "application/json");
+        assertThat(http.send(req.PUT(HttpRequest.BodyPublishers.ofString(body.replace("10", "11"))).build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+        assertThat(http.send(req.DELETE().build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(204);
+        assertThat(call(url, "ADMIN", body).statusCode()).isEqualTo(201);
+        assertThat(call(url, "ADMIN", body).statusCode()).isEqualTo(409);
+    }
+
     @Test void documentation() throws Exception {
         var response = call("/api-docs", null, null);
         assertThat(response.statusCode()).isEqualTo(200);
