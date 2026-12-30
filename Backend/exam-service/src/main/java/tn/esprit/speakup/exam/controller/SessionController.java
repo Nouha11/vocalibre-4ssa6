@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -106,6 +107,9 @@ public class SessionController {
     @ApiResponse(responseCode = "404", description = "Session introuvable", content = @Content)
     @ApiResponse(responseCode = "409", description = "Une correction manque ou n'est pas validee", content = @Content)
     @ApiResponse(responseCode = "503", description = "feedback-service indisponible", content = @Content)
+    // Role verifie ici (et pas dans NoteService) : le consumer RabbitMQ appelle aussi
+    // noteService.validerNote(), sans utilisateur connecte.
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @PutMapping("/{id}/note")
     public SessionDto validerNote(@PathVariable Long id) {
         return noteService.validerNote(id);
@@ -123,6 +127,7 @@ public class SessionController {
     @Operation(summary = "Supprimer une session (ses etapes et sa note sont supprimees avec elle)")
     @ApiResponse(responseCode = "204", description = "Session supprimee")
     @ApiResponse(responseCode = "404", description = "Session introuvable", content = @Content)
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         sessionService.supprimer(id);
