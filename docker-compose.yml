@@ -208,7 +208,7 @@ services:
     image: ${DOCKERHUB_USER:-vocalibre}/objectif-service:1.0
     container_name: objectif-service
     environment:
-      <<: *env-commun
+      <<: [*env-commun, *env-jwt]
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/objectif_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
     depends_on: *attendre-mysql

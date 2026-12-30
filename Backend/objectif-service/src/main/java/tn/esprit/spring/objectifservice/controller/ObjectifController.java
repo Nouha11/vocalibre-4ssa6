@@ -27,6 +27,8 @@ public class ObjectifController {
 
     @GetMapping
     @Operation(summary = "Lister les objectifs (filtres facultatifs apprenantId, certification)")
+    @ApiResponse(responseCode = "200", description = "Liste des objectifs")
+    @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
     public List<ObjectifCertification> lister(@RequestParam(required = false) String apprenantId,
                                               @RequestParam(required = false) Certification certification) {
         return service.lister(apprenantId, certification);
@@ -35,6 +37,7 @@ public class ObjectifController {
     @GetMapping("/{id}")
     @Operation(summary = "Un objectif enrichi avec sa regle et son parcours (2 appels Feign)")
     @ApiResponse(responseCode = "200", description = "Objectif trouve")
+    @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
     @ApiResponse(responseCode = "404", description = "Objectif, regle ou parcours introuvable")
     @ApiResponse(responseCode = "503", description = "certification-service ou content-service indisponible")
     public ObjectifDetail detail(@PathVariable Long id) {
@@ -45,6 +48,7 @@ public class ObjectifController {
     @Operation(summary = "Fixer un objectif de certification (regles 1 a 5)")
     @ApiResponse(responseCode = "201", description = "Objectif cree")
     @ApiResponse(responseCode = "400", description = "Langue incoherente, date passee ou champ manquant")
+    @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
     @ApiResponse(responseCode = "404", description = "Aucune regle ou aucun parcours pour ce niveau")
     @ApiResponse(responseCode = "409", description = "Un objectif est deja en cours pour cette certification")
     @ApiResponse(responseCode = "503", description = "certification-service ou content-service indisponible")
@@ -54,12 +58,19 @@ public class ObjectifController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier la date d'examen ou le statut")
+    @ApiResponse(responseCode = "200", description = "Objectif modifie")
+    @ApiResponse(responseCode = "400", description = "Date passee ou JSON illisible")
+    @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
+    @ApiResponse(responseCode = "404", description = "Objectif introuvable")
     public ObjectifCertification modifier(@PathVariable Long id, @RequestBody ObjectifUpdateRequest req) {
         return service.modifier(id, req);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un objectif")
+    @ApiResponse(responseCode = "204", description = "Objectif supprime")
+    @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
+    @ApiResponse(responseCode = "404", description = "Objectif introuvable")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         service.supprimer(id);
         return ResponseEntity.noContent().build();

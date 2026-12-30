@@ -7,9 +7,9 @@ seulement s'il n'existe pas encore. Comptes de demonstration : voir le README a 
 
 ## Services qui verifient le jeton
 
-- Gateway, feedback-service et analysis-service : toujours.
+- Gateway, feedback-service, analysis-service et objectif-service : toujours.
 - certification-service : seulement avec `CERTIFICATION_PROFILES=secure,docker` dans `.env`.
-  Avant de l'activer, objectif-service doit transmettre le jeton dans ses appels Feign, sinon il recoit 401.
+  objectif-service transmet le jeton de l'utilisateur dans ses appels Feign.
 
 ## Reimporter un realm modifie
 
