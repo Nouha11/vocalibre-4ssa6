@@ -231,6 +231,20 @@ services:
       <<: *sante
       test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health"]
 
+  # ---------- Frontend (http://localhost:4200) ----------
+  # Le navigateur appelle la Gateway (8089) et Keycloak (8099) par localhost
+  frontend:
+    build: ./Frontend
+    image: ${DOCKERHUB_USER:-vocalibre}/frontend:1.0
+    container_name: frontend
+    ports: ["4200:4200"]
+    depends_on:
+      gateway: { condition: service_healthy }
+      keycloak: { condition: service_started }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4200/"]
+
 networks:
   default:
     name: vocalibre
