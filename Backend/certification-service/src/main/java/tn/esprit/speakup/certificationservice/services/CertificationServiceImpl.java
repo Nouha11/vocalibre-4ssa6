@@ -85,8 +85,6 @@ public class CertificationServiceImpl implements ICertificationService {
                                 String.format("%05d", (long)(Math.random() * 99999));
         String codeVerif      = UUID.randomUUID().toString().replace("-", "").toUpperCase();
 
-        // 5. Simuler génération PDF + QR code (sera implémenté avec iText/ZXing en S7)
-        log.info("PDF + QR code générés pour l'attestation {}", numero);
 
         // 6. Persister l'attestation
         Attestation attestation = Attestation.builder()

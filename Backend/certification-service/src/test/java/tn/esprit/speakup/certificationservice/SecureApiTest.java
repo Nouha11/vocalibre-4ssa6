@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "spring.profiles.active=secure", "JWT_ISSUER=http://localhost/realm", "JWT_AUDIENCE=ms5",
+    "spring.profiles.active=secure", "JWT_ISSUER=http://localhost/realm", "JWT_AUDIENCE=ms5", "certification.public-url=http://localhost:8089",
     "eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false"
 })
 class SecureApiTest {
@@ -32,6 +32,56 @@ class SecureApiTest {
         return http.send(req.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    tn.esprit.speakup.certificationservice.repositories.AttestationRepository attestations;
+
+    @Test void documentEtControle() throws Exception {
+        var a = new tn.esprit.speakup.certificationservice.entities.Attestation();
+        a.setApprenantId("apprenant-demo-001");
+        a.setNomApprenant("Apprenant-demo-001");
+        a.setStatut(tn.esprit.speakup.certificationservice.enums.StatutAttestation.EMISE);
+        a.setNiveauAtteint(tn.esprit.speakup.certificationservice.enums.NiveauCECRL.B2);
+        a.setLangue(tn.esprit.speakup.certificationservice.enums.Langue.FR);
+        a.setDateEmission(java.time.LocalDateTime.of(2026,12,30,12,0));
+        a.setNumero("CERT-DEMO-00001");
+        a.setCodeVerification("0123456789ABCDEF0123456789ABCDEF");
+        a = attestations.saveAndFlush(a);
+        String path = "/api/attestations/" + a.getId() + "/pdf";
+        assertThat(call(path,null,null).statusCode()).isEqualTo(401);
+        call("/api/regles","APPRENANT",null);
+        var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Authorization","Bearer APPRENANT").build();
+        var response = http.send(req,HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Content-Type")).contains("application/pdf");
+        var bytes = response.body();
+        java.nio.file.Files.write(java.nio.file.Path.of("target/demo.pdf"), bytes);
+        String checkPath = "/api/attestations/controle/" + a.getCodeVerification();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(bytes)) {
+            assertThat(doc.getNumberOfPages()).isOne();
+            assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(doc)).contains(a.getNumero(),"B2","français");
+            var renderer = new org.apache.pdfbox.rendering.PDFRenderer(doc);
+            var img = renderer.renderImage(0,2);
+            javax.imageio.ImageIO.write(renderer.renderImage(0),"png",new java.io.File("target/demo.png"));
+            int w = img.getWidth(), h = img.getHeight();
+            var src = new com.google.zxing.RGBLuminanceSource(w,h,img.getRGB(0,0,w,h,null,0,w));
+            var bitmap = new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src));
+            assertThat(new com.google.zxing.qrcode.QRCodeReader().decode(bitmap).getText())
+                    .isEqualTo("http://localhost:8089" + checkPath);
+        }
+        var page = call(checkPath,null,null);
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).contains("Attestation valide").doesNotContain(a.getApprenantId(),a.getNomApprenant());
+        assertThat(call("/api/attestations/controle/inconnu",null,null).statusCode()).isEqualTo(404);
+        a.setApprenantId("autre");
+        attestations.saveAndFlush(a);
+        assertThat(call(path,"APPRENANT",null).statusCode()).isEqualTo(403);
+        assertThat(call(path,"ADMIN",null).statusCode()).isEqualTo(200);
+        a.setStatut(tn.esprit.speakup.certificationservice.enums.StatutAttestation.REVOQUEE);
+        attestations.saveAndFlush(a);
+        assertThat(call(path,"ADMIN",null).statusCode()).isEqualTo(410);
+        assertThat(call(checkPath,null,null).body()).contains("révoquée");
+    }
     @Test void permissions() throws Exception {
         assertThat(call("/api/regles", null, null).statusCode()).isEqualTo(401);
         assertThat(call("/api/regles", "APPRENANT", "{}").statusCode()).isEqualTo(403);

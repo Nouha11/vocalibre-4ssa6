@@ -33,8 +33,18 @@ Les jauges comptent les lignes H2 actuelles. Après révocation, EMISE diminue e
 - Comment distinguer 401, 403 et 422 ? Identité absente ou invalide, accès interdit, puis conditions métier insuffisantes.
 - Que valide le JWT ? Le décodeur vérifie la signature, la période de validité, l'émetteur et l'audience. Le convertisseur lit realm_access.roles. La propriété des données repose sur sub.
 - Pourquoi lb:// ? La Gateway choisit une instance découverte dans Eureka. Dans un conteneur, localhost désigne le conteneur lui-même.
-- Limites à expliquer : base volatile, génération PDF simulée, pas de preuve de livraison garantie en cas de panne RabbitMQ. Un événement journalisé en erreur peut être perdu.
+- Limites à expliquer : base volatile, pas de preuve de livraison garantie en cas de panne RabbitMQ. Un événement journalisé en erreur peut être perdu.
 
 ## Exercice de modification en direct
 
 Passer le seuil B2 de 12 à 13 via PUT /api/regles/{id} avec `{"niveau":"B2","noteMinimale":13,"nbSessionsMin":2}`. Expliquer pourquoi 12,5 et 14 ne suffisent plus. Restaurer 12. Pour changer la valeur initiale dans le code, retrouver B2 dans DataInitializer et redémarrer avec une base vide. Ajouter un test à la limite exacte du seuil et un juste en dessous.
+
+## Télécharger une attestation et contrôler son QR
+
+Après émission, conserver le champ id du JSON. Dans Swagger, appeler GET /api/attestations/{id}/pdf avec le jeton du titulaire ou ADMIN. Le document est créé à la demande avec PDFBox. ZXing encode un lien de contrôle, sans JWT. En profil secure, un visiteur sans jeton reçoit 401, un autre apprenant reçoit 403. Une révocation interdit le téléchargement (410).
+
+Le QR ouvre GET /api/attestations/controle/{code}. Le service renvoie une page publique minimale avec numéro, langue, niveau, date et statut. Comparer ces éléments à ceux du document. Le code confirme une entrée du registre. Il ne signe pas le PDF et ne confirme pas l’identité du porteur. Pour une vérification nominative autorisée, utiliser la route authentifiée /api/attestations/verifier/{code}. Un code inconnu donne 404 et une révocation donne 410. Le registre H2 disparaît au redémarrage.
+
+Pour une démonstration sur téléphone, définir CERTIFICATION_PUBLIC_URL avant le démarrage de MS5 avec l’origine HTTPS de la Gateway accessible au téléphone, puis télécharger à nouveau le PDF. Par défaut http://localhost:8089 désigne la machine qui ouvre le lien. Pour un essai direct sur le PC, utiliser http://localhost:8087. La Gateway doit autoriser GET /api/attestations/controle/* sans jeton et conserver les protections des autres routes. Ne pas publier le code de contrôle dans des logs ou des captures partagées.
+
+Le test SecureApiTest.documentEtControle produit target/demo.pdf et target/demo.png avec des données fictives, relit le QR sur une image puis vérifie la révocation. Ce document sert uniquement à la prévisualisation. Son code de test ne correspond pas à une entrée du registre en fonctionnement.
