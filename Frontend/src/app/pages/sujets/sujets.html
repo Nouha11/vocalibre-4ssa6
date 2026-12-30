@@ -1,0 +1,44 @@
+<h1>Sujets d'oral</h1>
+
+@if (recommandations().length) {
+  <section class="encart">
+    <h2>À travailler en priorité</h2>
+    <ul>
+      @for (r of recommandations(); track $index) {
+        <li>{{ r.sujet.intitule }} <span class="discret">({{ r.erreurCiblee.toLowerCase() }} : {{ r.occurrences }} erreurs)</span></li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="filtres">
+  <label>Langue
+    <select [ngModel]="langue()" (ngModelChange)="langue.set($event)">
+      <option value="">Toutes</option>
+      <option value="FR">Français</option>
+      <option value="EN">Anglais</option>
+    </select>
+  </label>
+  <label>Niveau
+    <select [ngModel]="niveau()" (ngModelChange)="niveau.set($event)">
+      <option value="">Tous</option>
+      @for (n of niveaux; track n) { <option [value]="n">{{ n }}</option> }
+    </select>
+  </label>
+</div>
+
+@if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+
+<table>
+  <thead><tr><th>Sujet</th><th>Thème</th><th>Langue</th><th>Niveau</th><th>Parole</th></tr></thead>
+  <tbody>
+    @for (s of visibles(); track s.id) {
+      <tr>
+        <td>{{ s.intitule }}</td><td>{{ s.theme }}</td><td>{{ s.langue }}</td><td>{{ s.niveau }}</td>
+        <td class="court">{{ s.dureeParoleSec / 60 }} min</td>
+      </tr>
+    } @empty {
+      <tr><td colspan="5" class="discret">Aucun sujet.</td></tr>
+    }
+  </tbody>
+</table>

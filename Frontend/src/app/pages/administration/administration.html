@@ -1,0 +1,39 @@
+<div class="titre">
+  <h1>Administration</h1>
+  <button class="lien" (click)="charger()">Actualiser</button>
+</div>
+
+@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+@if (message()) { <p class="succes" role="status">{{ message() }}</p> }
+
+<h2>Règles de certification</h2>
+<table>
+  <thead><tr><th>Niveau</th><th>Note minimale</th><th>Épreuves à réussir</th><th></th></tr></thead>
+  <tbody>
+    @for (r of regles(); track r.id) {
+      <tr>
+        <td>{{ r.niveau }}</td>
+        <td><input type="number" min="0" max="20" step="0.5" [(ngModel)]="r.noteMinimale" [attr.aria-label]="'Note minimale ' + r.niveau"></td>
+        <td><input type="number" min="1" [(ngModel)]="r.nbSessionsMin" [attr.aria-label]="'Épreuves à réussir ' + r.niveau"></td>
+        <td class="droite"><button class="petit" (click)="enregistrer(r)">Enregistrer</button></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<h2>Derniers messages envoyés à RabbitMQ</h2>
+<table>
+  <thead><tr><th>Événement</th><th>Enregistrement</th><th>Créé</th><th>Publié</th><th>Statut</th></tr></thead>
+  <tbody>
+    @for (e of evenements(); track e.id) {
+      <tr>
+        <td><code>{{ e.typeEvenement }}</code></td><td>{{ e.aggregateId }}</td>
+        <td>{{ e.dateCreation | date: 'd MMM, HH:mm:ss' }}</td>
+        <td>{{ e.datePublication ? (e.datePublication | date: 'HH:mm:ss') : '–' }}</td>
+        <td>{{ e.statut === 'PUBLISHED' ? 'Envoyé' : 'En attente' }}</td>
+      </tr>
+    } @empty {
+      <tr><td colspan="5" class="discret">Aucun message.</td></tr>
+    }
+  </tbody>
+</table>

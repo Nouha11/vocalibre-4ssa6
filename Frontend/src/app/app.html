@@ -1,0 +1,24 @@
+<header class="entete">
+  <a class="marque" routerLink="/sujets">Vocalibre</a>
+  <nav>
+    <a routerLink="/sujets" routerLinkActive="actif">Sujets</a>
+    @if (auth.aRole('APPRENANT')) {
+      <a routerLink="/epreuve" routerLinkActive="actif">Épreuve blanche</a>
+      <a routerLink="/resultats" routerLinkActive="actif">Mes résultats</a>
+    }
+    @if (auth.aRole('FORMATEUR', 'ADMIN')) {
+      <a routerLink="/corrections" routerLinkActive="actif">Corrections</a>
+    }
+    @if (auth.aRole('ADMIN')) {
+      <a routerLink="/administration" routerLinkActive="actif">Administration</a>
+    }
+  </nav>
+  <div class="compte">
+    <span>{{ auth.nom }}</span>
+    <button class="lien" (click)="auth.deconnecter()">Déconnexion</button>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

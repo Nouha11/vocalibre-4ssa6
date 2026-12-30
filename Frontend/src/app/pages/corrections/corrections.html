@@ -1,0 +1,69 @@
+<div class="titre">
+  <h1>Corrections</h1>
+  <button class="lien" (click)="charger()">Actualiser</button>
+</div>
+
+@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+@if (message()) { <p class="succes" role="status">{{ message() }}</p> }
+
+@if (enregistrementId() !== null) {
+  <section class="feuille">
+    <h2>Enregistrement n° {{ enregistrementId() }}</h2>
+    @if (rapport(); as r) {
+      <p class="discret">Analyse automatique : niveau {{ r.niveauEstimeCECRL }}. {{ r.conseils[0]?.texte }}</p>
+    }
+    <form #f="ngForm">
+      <div class="notes">
+        @for (c of criteres; track c.cle) {
+          <label>{{ c.nom }}
+            <input type="number" min="0" max="20" step="0.5" required [name]="c.cle" [(ngModel)]="notes[c.cle]">
+            @if (rapport(); as r) { <small>analyse : {{ r.scores[c.cle] / 5 | number: '1.0-1' }}</small> }
+          </label>
+        }
+      </div>
+      <label>Commentaire
+        <textarea name="commentaire" rows="3" required [(ngModel)]="commentaire"></textarea>
+      </label>
+      <div class="actions">
+        <button type="button" [disabled]="f.invalid" (click)="sauver('VALIDEE')">Valider</button>
+        <button type="button" class="secondaire" [disabled]="f.invalid" (click)="sauver('BROUILLON')">Garder en brouillon</button>
+        <button type="button" class="lien" (click)="fermer()">Annuler</button>
+      </div>
+    </form>
+  </section>
+}
+
+<h2>À corriger</h2>
+<table>
+  <thead><tr><th>N°</th><th>Fichier</th><th>Durée</th><th>Reçu le</th><th></th></tr></thead>
+  <tbody>
+    @for (e of aCorriger(); track e.id) {
+      <tr>
+        <td>{{ e.id }}</td><td>{{ e.nomFichier }}</td><td>{{ e.dureeSecondes }} s</td>
+        <td>{{ e.dateCreation | date: 'd MMM, HH:mm' }}</td>
+        <td class="droite"><button class="petit" (click)="ouvrir(e.id)">Corriger</button></td>
+      </tr>
+    } @empty {
+      <tr><td colspan="5" class="discret">Rien à corriger.</td></tr>
+    }
+  </tbody>
+</table>
+
+<h2>Corrections faites</h2>
+<table>
+  <thead><tr><th>Enregistrement</th><th>Formateur</th><th>Note</th><th>Commentaire</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+    @for (c of corrections(); track c.id) {
+      <tr>
+        <td>{{ c.enregistrementId }}</td><td>{{ c.formateurId }}</td><td>{{ c.noteGlobale | number: '1.0-2' }}</td>
+        <td>{{ c.commentaireGeneral }}</td><td>{{ c.statut === 'VALIDEE' ? 'Validée' : 'Brouillon' }}</td>
+        <td class="droite">
+          <button class="lien" (click)="ouvrir(c.enregistrementId, c)">Modifier</button>
+          <button class="lien" (click)="supprimer(c)">Supprimer</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="discret">Aucune correction.</td></tr>
+    }
+  </tbody>
+</table>

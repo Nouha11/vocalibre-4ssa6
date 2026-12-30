@@ -1,0 +1,80 @@
+<h1>Épreuve blanche</h1>
+
+@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
+
+@switch (etape()) {
+  @case ('choix') {
+    <form class="formulaire" (ngSubmit)="commencer()">
+      <label>Langue
+        <select name="langue" [ngModel]="langue" (ngModelChange)="changerLangue($event)">
+          <option value="FR">Français</option>
+          <option value="EN">Anglais</option>
+        </select>
+      </label>
+      <label>Certification
+        <select name="certification" [(ngModel)]="certification">
+          @for (c of certifications[langue]; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      </label>
+      <label>Niveau visé
+        <select name="niveau" [(ngModel)]="niveau">
+          @for (n of niveaux; track n) { <option [value]="n">{{ n }}</option> }
+        </select>
+      </label>
+      <button [disabled]="envoi()">Tirer un sujet</button>
+    </form>
+  }
+
+  @case ('preparation') {
+    <section class="feuille">
+      <p class="discret">{{ sujet()?.theme }}, niveau {{ sujet()?.niveau }}</p>
+      <h2>{{ sujet()?.intitule }}</h2>
+      @if (sujet()?.documentDeclencheur) { <blockquote>{{ sujet()?.documentDeclencheur }}</blockquote> }
+      <p>Prenez le temps de préparer vos idées. Vous répondrez ensuite à {{ sujet()?.relances?.length }} questions.</p>
+      <button [disabled]="envoi()" (click)="passer()">Je suis prêt</button>
+    </section>
+  }
+
+  @case ('passage') {
+    <section class="feuille">
+      <p class="discret">Question {{ question() + 1 }} sur {{ sujet()?.relances?.length }}</p>
+      <h2>{{ questionTexte() }}</h2>
+
+      <div class="micro">
+        @if (enCours()) {
+          <button class="rouge" (click)="arreter()">Arrêter</button>
+          <span class="chrono">{{ chrono() }}</span>
+        } @else {
+          <button class="secondaire" [disabled]="envoi()" (click)="parler()">
+            {{ audio() ? 'Recommencer' : 'Enregistrer ma réponse' }}
+          </button>
+          <label class="fichier">ou choisir un fichier audio
+            <input type="file" accept="audio/*" (change)="choisirFichier($event)">
+          </label>
+        }
+      </div>
+
+      @if (audio() && !enCours()) {
+        <audio controls [src]="audio()"></audio>
+        <button [disabled]="envoi()" (click)="envoyer()">Envoyer la réponse</button>
+      }
+    </section>
+  }
+
+  @case ('analyse') {
+    <section class="feuille">
+      <h2>Analyse en cours</h2>
+      <p>Vos réponses sont envoyées. La note estimée s'affiche dès que l'analyse est terminée.</p>
+    </section>
+  }
+
+  @case ('resultat') {
+    <section class="feuille">
+      <h2>Note estimée</h2>
+      <p class="note">{{ session()?.noteExamen?.noteEstimee | number: '1.0-2' }} <small>/ 20</small></p>
+      <p>Un formateur va corriger votre épreuve et fixer la note finale.</p>
+      <p><a routerLink="/resultats">Voir mes résultats</a></p>
+      <button class="secondaire" (click)="recommencer()">Nouvelle épreuve</button>
+    </section>
+  }
+}
