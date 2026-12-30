@@ -1,0 +1,243 @@
+# Vocalibre : toute l'application en une commande ->  docker compose up --build -d
+# Dans Docker, "localhost" designe le conteneur lui-meme : chaque service appelle les autres
+# par leur nom (eureka, mysql, mongodb, rabbitmq). Les variables d'environnement ci-dessous
+# remplacent les valeurs "localhost" des application.properties, sans modifier le code.
+
+name: vocalibre
+
+# Variables communes a tous les microservices
+x-env-commun: &env-commun
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+  # relire l'annuaire Eureka toutes les 5 s (30 s par defaut) : demarrage plus rapide
+  EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
+  EUREKA_CLIENT_INSTANCEINFOREPLICATIONINTERVALSECONDS: 5
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: ${RABBIT_USER:-vocalibre}
+  SPRING_RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:-vocalibre}
+  # Swagger : utiliser l'adresse de la Gateway, pas l'adresse interne du conteneur
+  SERVER_FORWARD_HEADERS_STRATEGY: framework
+  # limiter la memoire de chaque JVM
+  JAVA_TOOL_OPTIONS: -Xmx256m
+
+# Keycloak : adresses lues par les services qui verifient les jetons JWT
+# - ISSUER : adresse vue par le navigateur (elle est ecrite dans le jeton, champ "iss")
+# - JWK_SET : adresse interne Docker, pour telecharger les cles qui verifient la signature
+x-env-jwt: &env-jwt
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8099/realms/${KEYCLOAK_REALM:-Vocalibre}
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8099/realms/${KEYCLOAK_REALM:-Vocalibre}/protocol/openid-connect/certs
+
+# Un service est "healthy" quand /actuator/health repond UP
+x-sante: &sante
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 20s
+
+services:
+
+  # ---------- Infrastructure ----------
+  eureka:
+    build: ./Backend/Eureka
+    image: ${DOCKERHUB_USER:-vocalibre}/eureka:1.0
+    container_name: eureka
+    ports: ["8761:8761"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health"]
+
+  gateway:
+    build: ./Backend/Gateway
+    image: ${DOCKERHUB_USER:-vocalibre}/gateway:1.0
+    container_name: gateway
+    ports: ["8089:8089"]
+    environment:
+      <<: *env-jwt
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
+      # envoyer aux services l'adresse publique (en-tetes X-Forwarded-*), utilisee par Swagger
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_TRUSTEDPROXIES: ".*"
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_XFORWARDED_PREFIXENABLED: "false"
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      eureka: { condition: service_healthy }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8089/v3/api-docs/swagger-config"]
+
+  admin-server:
+    build: ./Backend/admin-server
+    image: ${DOCKERHUB_USER:-vocalibre}/admin-server:1.0
+    container_name: admin-server
+    ports: ["8088:8088"]
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      eureka: { condition: service_healthy }
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    ports: ["15673:15672"]   # 15673 : le 15672 du PC peut etre pris par un RabbitMQ installe localement
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-vocalibre}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-vocalibre}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      <<: *sante
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      timeout: 15s
+
+  keycloak:
+    image: keycloak/keycloak:26.3.1
+    container_name: keycloak
+    command: start-dev --http-port=8099 --import-realm
+    ports: ["8099:8099"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME_STRICT: "false"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./Keycloak:/opt/keycloak/data/import:ro
+
+  # ---------- Bases de donnees ----------
+  # Un seul serveur MySQL, une base par microservice (exam_db, recording_db, objectif_db)
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
+    ports: ["3307:3306"]          # 3307 sur le PC : 3306 est souvent pris par XAMPP
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+
+  mongodb:
+    image: mongo:8
+    container_name: mongodb
+    ports: ["27018:27017"]        # 27018 sur le PC : 27017 est pris par un MongoDB local
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"]
+
+  # ---------- Microservices (accessibles par la Gateway : http://localhost:8089) ----------
+  feedback-service:               # MS1
+    build: ./Backend/feedback-service
+    image: ${DOCKERHUB_USER:-vocalibre}/feedback-service:1.0
+    container_name: feedback-service
+    environment:
+      <<: [*env-commun, *env-jwt]
+    volumes:
+      - feedback_data:/app/data   # base H2 dans un fichier
+    depends_on: &attendre-infra
+      eureka: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health"]
+
+  content-service:                # MS2
+    build: ./Backend/content-service
+    image: ${DOCKERHUB_USER:-vocalibre}/content-service:1.0
+    container_name: content-service
+    environment:
+      <<: *env-commun
+      SPRING_CLOUD_CONFIG_ENABLED: "false"   # a retirer quand config-server existera
+    depends_on: *attendre-infra
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health"]
+
+  recording-service:              # MS3
+    build: ./Backend/recording-service
+    image: ${DOCKERHUB_USER:-vocalibre}/recording-service:1.0
+    container_name: recording-service
+    environment:
+      <<: *env-commun
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/recording_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on: &attendre-mysql
+      eureka: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health"]
+
+  exam-service:                   # MS4
+    build: ./Backend/exam-service
+    image: ${DOCKERHUB_USER:-vocalibre}/exam-service:1.0
+    container_name: exam-service
+    environment:
+      <<: *env-commun
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/exam_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on: *attendre-mysql
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health"]
+
+  certification-service:          # MS5 (Dockerfile de Nourchene)
+    build: ./Backend/certification-service
+    image: ${DOCKERHUB_USER:-vocalibre}/certification-service:1.0
+    container_name: certification-service
+    environment:
+      <<: [*env-commun, *env-jwt]
+      # "docker" : sans jeton. "secure,docker" : jeton JWT obligatoire (voir Keycloak/README.md)
+      SPRING_PROFILES_ACTIVE: ${CERTIFICATION_PROFILES:-docker}
+      JWT_ISSUER: http://localhost:8099/realms/${KEYCLOAK_REALM:-Vocalibre}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-vocalibre-api}
+      RABBIT_USER: ${RABBIT_USER:-vocalibre}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-vocalibre}
+    depends_on: *attendre-infra
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8087/actuator/health"]
+
+  objectif-service:               # MS6
+    build: ./Backend/objectif-service
+    image: ${DOCKERHUB_USER:-vocalibre}/objectif-service:1.0
+    container_name: objectif-service
+    environment:
+      <<: *env-commun
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/objectif_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on: *attendre-mysql
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8086/actuator/health"]
+
+  analysis-service:               # MS7
+    build: ./Backend/analysis-service
+    image: ${DOCKERHUB_USER:-vocalibre}/analysis-service:1.0
+    container_name: analysis-service
+    environment:
+      <<: [*env-commun, *env-jwt]
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/analysis_db
+    depends_on:
+      eureka: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health"]
+
+networks:
+  default:
+    name: vocalibre
+
+volumes:
+  mysql_data:
+  mongo_data:
+  rabbitmq_data:
+  keycloak_data:
+  feedback_data:
