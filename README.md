@@ -73,20 +73,38 @@ Détail (queues et champs des messages) : `Documentation/Appels_Asynchrones.txt`
 ### État et suite
 - `analysis-service` utilise une analyse simulée (pas de vrai moteur de transcription).
 - `recording-service` garde les informations de l'enregistrement (nom, durée, statut), pas le fichier audio.
-- Restent à faire : Config Server, Docker Compose, stockage MinIO.
+- Restent à faire : Config Server, stockage MinIO.
 
 ## 4. Structure du dépôt
 ```
 Backend/          un projet par microservice + Eureka, Gateway, admin-server, config-server (à venir)
 Frontend/         application Angular
 Keycloak/         realm Vocalibre exporté (JSON)
+docker-compose.yml  lance toute l'application (un Dockerfile par projet)
 Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · Appels_Asynchrones.txt
                   Diagrams/ (Global/ + un dossier par microservice) · Postman/ · Presentation/
 ```
 
 ## 5. Lancement
 
-### Pré-requis
+### Avec Docker (recommandé)
+Seul pré-requis : Docker Desktop. À la racine du dépôt :
+```bash
+docker compose up --build -d   # construire et démarrer toute l'application
+docker compose ps              # vérifier l'état des conteneurs
+docker compose down            # tout arrêter (les données MySQL, MongoDB et feedback sont conservées)
+```
+Le premier lancement est plus long (téléchargement des images et des dépendances). Ouvrir ensuite `http://localhost:4200`.
+
+- Après une modification du code, reconstruire un seul service : `docker compose up --build -d objectif-service`.
+- Pour changer les mots de passe ou les options : copier `.env.example` en `.env`.
+- Ports différents du lancement manuel : MySQL 3307, MongoDB 27018, management RabbitMQ 15673 (vocalibre / vocalibre).
+- Les microservices sont accessibles seulement par la Gateway (`http://localhost:8089`).
+
+### Sans Docker Compose (développement)
+Arrêter d'abord les conteneurs avec `docker compose down`, car ils utilisent aussi les ports 4200, 8089, 8099, 8761 et 8088.
+
+#### Pré-requis
 - Java 17 (Maven et Gradle sont fournis par `mvnw` et `gradlew`)
 - RabbitMQ (5672)
 - MySQL (3306) pour recording, exam et objectif : bases créées automatiquement (identifiants dans `application.properties`)
@@ -94,7 +112,7 @@ Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · App
 - Docker, pour Keycloak (8099)
 - Node.js 22 pour le frontend
 
-### Démarrage
+#### Démarrage
 Keycloak d'abord, avec le realm du projet (PowerShell, à la racine du dépôt) :
 ```powershell
 docker run -d --name vocalibre-keycloak -p 8099:8099 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "${PWD}/Keycloak:/opt/keycloak/data/import" quay.io/keycloak/keycloak:26.3.1 start-dev --http-port=8099 --import-realm
@@ -124,8 +142,8 @@ cd Frontend && npm install && npm start
 | Eureka | `http://localhost:8761` |
 | Spring Boot Admin | `http://localhost:8088` |
 | Swagger centralisé (MS1 à MS7, bouton *Authorize*) | `http://localhost:8089/swagger-ui.html` |
-| Console H2 (feedback, content, certification) | `http://localhost:<port>/h2-console` |
-| Management RabbitMQ | `http://localhost:15672` |
+| Console H2 (feedback, content, certification), sans Docker Compose | `http://localhost:<port>/h2-console` |
+| Management RabbitMQ | `http://localhost:15673` (Docker Compose) ou `http://localhost:15672` |
 
 Collection Postman pour tester les routes de la Gateway : `Documentation/Postman/`.
 
