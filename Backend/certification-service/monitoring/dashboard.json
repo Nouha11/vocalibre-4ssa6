@@ -1,0 +1,138 @@
+{
+  "uid": "ms5",
+  "title": "Vocalibre • Certification",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Attestations actives",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "ms5_attestations{statut=\"EMISE\"}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Attestations révoquées",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "ms5_attestations{statut=\"REVOQUEE\"}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Événements traités en base",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "ms5_evenements_traites",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Collecte disponible",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"ms5\"}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Demandes refusées sur 15 min",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(http_server_requests_seconds_count{uri=\"/api/attestations\",method=\"POST\",status=~\"409|422\"}[15m])) or vector(0)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Temps moyen HTTP (s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms5prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"ms5\"}[5m])) / sum(rate(http_server_requests_seconds_count{job=\"ms5\"}[5m]))",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

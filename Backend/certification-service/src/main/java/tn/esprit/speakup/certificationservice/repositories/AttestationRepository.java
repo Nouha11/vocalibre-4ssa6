@@ -10,6 +10,7 @@ import java.util.Optional;
 
 @Repository
 public interface AttestationRepository extends JpaRepository<Attestation, Long> {
+    long countByStatut(tn.esprit.speakup.certificationservice.enums.StatutAttestation statut);
 
     Optional<Attestation> findByCodeVerification(String codeVerification);
 
