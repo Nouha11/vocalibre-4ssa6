@@ -4,6 +4,7 @@
   "internationalizationEnabled": true,
   "supportedLocales": ["fr", "en"],
   "defaultLocale": "fr",
+  "loginTheme": "vocalibre",
   "enabled": true,
   "sslRequired": "none",
   "loginWithEmailAllowed": true,
