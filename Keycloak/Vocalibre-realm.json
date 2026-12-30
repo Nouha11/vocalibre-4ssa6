@@ -1,0 +1,149 @@
+{
+  "realm": "Vocalibre",
+  "displayName": "Vocalibre",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "enabled": true,
+  "sslRequired": "none",
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      { "name": "APPRENANT", "description": "Passe des epreuves et consulte ses resultats" },
+      { "name": "FORMATEUR", "description": "Corrige les enregistrements et valide les notes" },
+      { "name": "ADMIN", "description": "Gere les regles de certification et supervise" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gateway",
+      "name": "API Gateway (Postman)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "vocalibre-gateway-secret",
+      "rootUrl": "http://localhost:8089",
+      "baseUrl": "http://localhost:8089",
+      "adminUrl": "http://localhost:8089",
+      "redirectUris": ["http://localhost:8089/*", "https://oauth.pstmn.io/v1/callback"],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "vocalibre-api", "access.token.claim": "true" }
+        },
+        {
+          "name": "utilisateurId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "utilisateurId",
+            "claim.name": "utilisateurId",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "vocalibre-front",
+      "name": "Frontend Angular",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "vocalibre-api", "access.token.claim": "true" }
+        },
+        {
+          "name": "utilisateurId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "utilisateurId",
+            "claim.name": "utilisateurId",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "exam-service",
+      "name": "Compte de service d'exam-service (messages RabbitMQ, sans utilisateur)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "vocalibre-exam-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "vocalibre-api", "access.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "ahmed.bensalah", "username": "ahmed.bensalah", "firstName": "Ahmed", "lastName": "Ben Salah", "email": "ahmed.bensalah@vocalibre.test",
+      "enabled": true, "emailVerified": true,
+      "attributes": { "utilisateurId": ["1"] },
+      "credentials": [{ "type": "password", "value": "vocalibre", "temporary": false }],
+      "realmRoles": ["APPRENANT"]
+    },
+    {
+      "id": "yasmine.trabelsi", "username": "yasmine.trabelsi", "firstName": "Yasmine", "lastName": "Trabelsi", "email": "yasmine.trabelsi@vocalibre.test",
+      "enabled": true, "emailVerified": true,
+      "attributes": { "utilisateurId": ["2"] },
+      "credentials": [{ "type": "password", "value": "vocalibre", "temporary": false }],
+      "realmRoles": ["APPRENANT"]
+    },
+    {
+      "id": "leila.mansour", "username": "leila.mansour", "firstName": "Leila", "lastName": "Mansour", "email": "leila.mansour@vocalibre.test",
+      "enabled": true, "emailVerified": true,
+      "attributes": { "utilisateurId": ["10"] },
+      "credentials": [{ "type": "password", "value": "vocalibre", "temporary": false }],
+      "realmRoles": ["FORMATEUR"]
+    },
+    {
+      "id": "admin.vocalibre", "username": "admin.vocalibre", "firstName": "Admin", "lastName": "Vocalibre", "email": "admin.vocalibre@vocalibre.test",
+      "enabled": true, "emailVerified": true,
+      "attributes": { "utilisateurId": ["99"] },
+      "credentials": [{ "type": "password", "value": "vocalibre", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": { "kc.user.profile.config": ["{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"email\",\"displayName\":\"${email}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"utilisateurId\",\"displayName\":\"Numero utilisateur (recording-service)\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]}}]}"] }
+      }
+    ]
+  }
+}
