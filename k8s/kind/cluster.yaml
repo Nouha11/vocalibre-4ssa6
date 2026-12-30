@@ -1,0 +1,11 @@
+# Cluster Kubernetes local "vocalibre" : un noeud dans un conteneur Docker.
+# Creation : kind create cluster --config k8s/kind/cluster.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: vocalibre
+nodes:
+  - role: control-plane
+    # port du cluster (NodePort) -> port du PC
+    extraPortMappings:
+      - { containerPort: 30086, hostPort: 30086, listenAddress: 127.0.0.1 }   # objectif-service
+      - { containerPort: 30099, hostPort: 30099, listenAddress: 127.0.0.1 }   # Keycloak

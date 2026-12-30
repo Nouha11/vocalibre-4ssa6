@@ -1,0 +1,49 @@
+<app-onde [class.vive]="etat() === 'parle'" [niveau]="etat() === 'parle' ? micro.niveau : null" />
+
+@if (erreur()) { <p class="alerte" role="alert">{{ erreur() }}</p> }
+
+@switch (etat()) {
+  @case ('pret') {
+    <div class="commande">
+      <button class="micro" [disabled]="!accord()" (click)="parler()" aria-label="Commencer à parler">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div>
+        <p class="grand">{{ accord() ? 'Appuyez et parlez' : 'Avant de parler' }}</p>
+        <p class="aide">{{ duree() | minutes }} maximum. Vous pourrez vous réécouter avant d'envoyer.</p>
+      </div>
+    </div>
+    <label class="accord">
+      <input type="checkbox" [ngModel]="accord()" (ngModelChange)="accepter($event)">
+      <span>J'accepte que ma voix soit enregistrée et analysée pour mon entraînement.</span>
+    </label>
+    @if (accord()) {
+      <label class="fichier">Pas de micro&nbsp;? <span>Choisir un fichier audio</span>
+        <input type="file" accept="audio/*" (change)="choisirFichier($event)">
+      </label>
+    }
+  }
+
+  @case ('parle') {
+    <div class="commande">
+      <button class="micro stop" (click)="arreter()" aria-label="Arrêter l'enregistrement"><span></span></button>
+      <div>
+        <p class="temps" role="timer">{{ secondes() | chrono }}</p>
+        <p class="aide">
+          @if (silence()) { On ne vous entend pas. Rapprochez-vous du micro. }
+          @else if (reste() <= 15) { Il reste {{ reste() }} secondes, concluez. }
+          @else { Encore {{ reste() | minutes }}. Appuyez pour arrêter. }
+        </p>
+      </div>
+    </div>
+  }
+
+  @case ('relecture') {
+    <p class="grand">Réécoutez-vous</p>
+    <audio controls [src]="audio()"></audio>
+    <div class="actions">
+      <button class="voix" [disabled]="occupe()" (click)="envoyer.emit(secondes())">{{ occupe() ? 'Envoi en cours' : bouton() }}</button>
+      <button class="clair" [disabled]="occupe()" (click)="recommencer()">Recommencer</button>
+    </div>
+  }
+}

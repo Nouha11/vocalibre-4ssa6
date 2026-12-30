@@ -13,6 +13,7 @@ import tn.esprit.speakup.exam.dto.ReponseRequest;
 import tn.esprit.speakup.exam.dto.SessionDto;
 import tn.esprit.speakup.exam.dto.SessionRequest;
 import tn.esprit.speakup.exam.dto.SessionResponse;
+import tn.esprit.speakup.exam.dto.SessionUpdateRequest;
 import tn.esprit.speakup.exam.dto.SujetDto;
 import tn.esprit.speakup.exam.exception.ConflictException;
 import tn.esprit.speakup.exam.exception.ResourceNotFoundException;
@@ -48,6 +49,35 @@ public class SessionService {
         session.setEtapes(new ArrayList<>()); // @Builder ignore l'initialiseur : sans ça, etapes = null
 
         // 3. Une étape par question de relance du sujet
+        ajouterEtapes(session, sujet);
+
+        // 4. Sauvegarde (cascade ALL : les étapes sont enregistrées avec la session)
+        SessionExamen saved = repository.save(session);
+        return new SessionResponse(saved.getId(), saved.getStatut(), sujet);
+    }
+
+    // Modifier une session pas encore commencée. Le sujet dépend de la langue et du niveau :
+    // on en tire donc un nouveau, et les étapes sont recréées avec ses questions.
+    @Transactional
+    public SessionResponse modifier(Long id, SessionUpdateRequest req) {
+        SessionExamen session = trouver(id);
+        verifierStatut(session, StatutSession.CREEE);
+
+        SujetDto sujet = contentClient.sujetAleatoire(
+                req.langue().name(), req.niveauVise(), req.typeTache());
+
+        session.setLangue(req.langue());
+        session.setCertification(req.certification());
+        session.setNiveauVise(req.niveauVise());
+        session.setSujetId(sujet.id());
+        session.getEtapes().clear(); // orphanRemoval : les anciennes étapes sont supprimées de la base
+        ajouterEtapes(session, sujet);
+
+        SessionExamen saved = repository.save(session);
+        return new SessionResponse(saved.getId(), saved.getStatut(), sujet);
+    }
+
+    private void ajouterEtapes(SessionExamen session, SujetDto sujet) {
         List<String> relances = sujet.relances() == null ? List.of() : sujet.relances();
         for (int i = 0; i < relances.size(); i++) {
             session.getEtapes().add(EtapeSession.builder()
@@ -56,10 +86,6 @@ public class SessionService {
                     .sessionExamen(session)
                     .build());
         }
-
-        // 4. Sauvegarde (cascade ALL : les étapes sont enregistrées avec la session)
-        SessionExamen saved = repository.save(session);
-        return new SessionResponse(saved.getId(), saved.getStatut(), sujet);
     }
 
     // Historique d'un apprenant (appelé par certification-service), ou toutes les sessions
@@ -107,6 +133,9 @@ public class SessionService {
     @Transactional
     public SessionDto associerReponse(Long sessionId, ReponseRequest req) {
         SessionExamen session = trouver(sessionId);
+        if (session.getStatut() == StatutSession.CREEE || session.getStatut() == StatutSession.EN_PREPARATION) {
+            throw new ConflictException("Le passage de la session " + sessionId + " n'a pas commencé");
+        }
         EtapeSession etape = session.getEtapes().stream()
                 .filter(e -> e.getOrdre() == req.ordre())
                 .findFirst()
@@ -126,5 +155,10 @@ public class SessionService {
     private SessionExamen trouver(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session " + id + " introuvable"));
+    }
+
+    @Transactional
+    public void supprimer(Long id) {
+        repository.delete(trouver(id));
     }
 }

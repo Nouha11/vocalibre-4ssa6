@@ -1,0 +1,21 @@
+:host { display: grid; gap: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 16px; background: var(--nuit); color: #fff; }
+app-onde { height: 7rem; opacity: .55; transition: opacity .3s; }
+app-onde.vive { opacity: 1; }
+.commande { display: flex; align-items: center; gap: 1.25rem; }
+.micro { flex: none; width: 5rem; height: 5rem; padding: 0; border-radius: 50%; background: var(--voix); border-color: var(--voix); color: var(--nuit); }
+.micro:hover:not(:disabled) { background: #ffcb62; border-color: #ffcb62; }
+.micro svg { width: 2.1rem; height: 2.1rem; }
+.micro.stop { background: var(--rouge); border-color: #fff; }
+.micro.stop:hover { background: #a02f22; border-color: #fff; }
+.micro.stop span { width: 1.6rem; height: 1.6rem; border-radius: 4px; background: #fff; }
+.grand { font: 700 1.35rem/1.2 var(--titre); }
+.temps { font: 700 2.5rem/1 var(--titre); font-variant-numeric: tabular-nums; }
+.aide { margin-top: .3rem; color: #c4d2de; }
+.accord { display: flex; gap: .7rem; align-items: flex-start; line-height: 1.4; cursor: pointer; }
+.accord input { margin-top: .1rem; accent-color: var(--voix); }
+.fichier { color: #c4d2de; }
+.fichier span { color: #fff; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.fichier input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fichier:has(:focus-visible) span { outline: 3px solid var(--voix); outline-offset: 3px; }
+.alerte { padding: .75rem 1rem; border-radius: 8px; background: var(--rouge-pale); color: #8c2619; font-weight: 600; }
+audio { width: 100%; }

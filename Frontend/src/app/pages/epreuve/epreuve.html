@@ -1,80 +1,126 @@
-<h1>Épreuve blanche</h1>
-
-@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-
-@switch (etape()) {
-  @case ('choix') {
-    <form class="formulaire" (ngSubmit)="commencer()">
-      <label>Langue
-        <select name="langue" [ngModel]="langue" (ngModelChange)="changerLangue($event)">
-          <option value="FR">Français</option>
-          <option value="EN">Anglais</option>
-        </select>
-      </label>
-      <label>Certification
-        <select name="certification" [(ngModel)]="certification">
-          @for (c of certifications[langue]; track c) { <option [value]="c">{{ c }}</option> }
-        </select>
-      </label>
-      <label>Niveau visé
-        <select name="niveau" [(ngModel)]="niveau">
-          @for (n of niveaux; track n) { <option [value]="n">{{ n }}</option> }
-        </select>
-      </label>
-      <button [disabled]="envoi()">Tirer un sujet</button>
-    </form>
-  }
-
-  @case ('preparation') {
-    <section class="feuille">
-      <p class="discret">{{ sujet()?.theme }}, niveau {{ sujet()?.niveau }}</p>
-      <h2>{{ sujet()?.intitule }}</h2>
-      @if (sujet()?.documentDeclencheur) { <blockquote>{{ sujet()?.documentDeclencheur }}</blockquote> }
-      <p>Prenez le temps de préparer vos idées. Vous répondrez ensuite à {{ sujet()?.relances?.length }} questions.</p>
-      <button [disabled]="envoi()" (click)="passer()">Je suis prêt</button>
-    </section>
-  }
-
-  @case ('passage') {
-    <section class="feuille">
-      <p class="discret">Question {{ question() + 1 }} sur {{ sujet()?.relances?.length }}</p>
-      <h2>{{ questionTexte() }}</h2>
-
-      <div class="micro">
-        @if (enCours()) {
-          <button class="rouge" (click)="arreter()">Arrêter</button>
-          <span class="chrono">{{ chrono() }}</span>
-        } @else {
-          <button class="secondaire" [disabled]="envoi()" (click)="parler()">
-            {{ audio() ? 'Recommencer' : 'Enregistrer ma réponse' }}
-          </button>
-          <label class="fichier">ou choisir un fichier audio
-            <input type="file" accept="audio/*" (change)="choisirFichier($event)">
-          </label>
-        }
-      </div>
-
-      @if (audio() && !enCours()) {
-        <audio controls [src]="audio()"></audio>
-        <button [disabled]="envoi()" (click)="envoyer()">Envoyer la réponse</button>
+<div class="page">
+  @if (etape() !== 'choix') {
+    <ol class="avancement" aria-label="Étapes de l'épreuve">
+      @for (e of etapes; track e.code; let i = $index) {
+        <li [class.fait]="i < rang()" [class.ici]="i === rang()" [attr.aria-current]="i === rang() ? 'step' : null">{{ e.nom }}</li>
       }
-    </section>
+    </ol>
   }
 
-  @case ('analyse') {
-    <section class="feuille">
-      <h2>Analyse en cours</h2>
-      <p>Vos réponses sont envoyées. La note estimée s'affiche dès que l'analyse est terminée.</p>
-    </section>
-  }
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
 
-  @case ('resultat') {
-    <section class="feuille">
-      <h2>Note estimée</h2>
-      <p class="note">{{ session()?.noteExamen?.noteEstimee | number: '1.0-2' }} <small>/ 20</small></p>
-      <p>Un formateur va corriger votre épreuve et fixer la note finale.</p>
-      <p><a routerLink="/resultats">Voir mes résultats</a></p>
-      <button class="secondaire" (click)="recommencer()">Nouvelle épreuve</button>
-    </section>
+  @switch (etape()) {
+    @case ('choix') {
+      <h1>Épreuve blanche</h1>
+      <p class="chapeau">Le sujet est tiré au sort. Le temps est compté, comme le jour de l'examen.</p>
+
+      <div class="depart">
+      <form (ngSubmit)="commencer()">
+        <fieldset>
+          <legend>Langue</legend>
+          <div class="choix">
+            <label><input type="radio" name="langue" value="FR" [ngModel]="langue()" (ngModelChange)="choisirLangue($event)">Français</label>
+            <label><input type="radio" name="langue" value="EN" [ngModel]="langue()" (ngModelChange)="choisirLangue($event)">Anglais</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Examen</legend>
+          <div class="choix">
+            @for (c of certifications(); track c.nom) {
+              <label><input type="radio" name="certification" [value]="c.nom" [ngModel]="certification()" (ngModelChange)="choisirCertification($event)">{{ c.nom }}</label>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Niveau visé</legend>
+          <div class="choix niveaux">
+            @for (n of niveaux(); track n) {
+              <label><input type="radio" name="niveau" [value]="n" [ngModel]="niveau()" (ngModelChange)="niveau.set($event)"><strong>{{ n }}</strong><small>{{ noms[n] }}</small></label>
+            }
+          </div>
+        </fieldset>
+        @if (regle(); as r) {
+          <p class="regle">
+            Pour valider {{ r.niveau }} : {{ r.noteMinimale | number }}/20 au minimum,
+            sur {{ r.nbSessionsMin }} {{ r.nbSessionsMin > 1 ? 'épreuves réussies' : 'épreuve réussie' }}.
+          </p>
+        }
+        <button class="voix" [disabled]="envoi()">{{ envoi() ? 'Tirage en cours' : 'Tirer un sujet' }}</button>
+      </form>
+        <section class="deroule">
+          <app-onde />
+          <h2>Comment ça se passe</h2>
+          <ol>
+            <li><strong>Vous préparez.</strong> Le sujet s'affiche et le temps de préparation démarre.</li>
+            <li><strong>Vous répondez.</strong> L'examinateur pose ses questions, une par une.</li>
+            <li><strong>L'analyse estime votre note.</strong> Vous la voyez dans la minute.</li>
+            <li><strong>Un formateur tranche.</strong> C'est sa note qui compte pour votre niveau.</li>
+          </ol>
+        </section>
+      </div>
+    }
+
+    @case ('preparation') {
+      <div class="sujet" [attr.lang]="sujet()!.langue.toLowerCase()">
+        <h1>{{ sujet()!.intitule | insecable }}</h1>
+        @if (sujet()!.documentDeclencheur) { <p class="document">{{ sujet()!.documentDeclencheur }}</p> }
+      </div>
+      <div class="chrono">
+        @if (sujet()!.dureePreparationSec) {
+          <p class="temps" role="timer">{{ reste() | chrono }}</p>
+          <p class="aide">Notez vos idées, pas des phrases entières. L'épreuve commence toute seule à la fin du temps.</p>
+        } @else {
+          <p class="aide">Pas de temps de préparation pour cette épreuve&nbsp;: elle est spontanée.</p>
+        }
+        <button class="voix" [disabled]="envoi()" (click)="passer()">Commencer à répondre</button>
+      </div>
+    }
+
+    @case ('passage') {
+      <div class="sujet" [attr.lang]="sujet()!.langue.toLowerCase()">
+        <p class="aide">{{ sujet()!.intitule | insecable }}</p>
+        <h1>{{ sujet()!.relances[question()] }}</h1>
+      </div>
+      <!-- Un studio neuf pour chaque question -->
+      @for (q of [question()]; track q) {
+        <app-studio
+          [duree]="dureeReponse()" [occupe]="envoi()" (envoyer)="repondre($event)"
+          [bouton]="q + 1 < sujet()!.relances.length ? 'Envoyer et passer à la suite' : 'Envoyer et terminer'" />
+      }
+      <p class="aide compteur">Question {{ question() + 1 }} sur {{ sujet()!.relances.length }}</p>
+    }
+
+    @case ('analyse') {
+      <app-onde class="grande" />
+      <h1>Nous écoutons vos réponses</h1>
+      <ul class="suivi" role="status">
+        <li class="ok">{{ enregistrements.length }} réponses reçues</li>
+        <li [class.ok]="analysees() === enregistrements.length">{{ analysees() }} sur {{ enregistrements.length }} analysées</li>
+        <li>Calcul de la note</li>
+      </ul>
+    }
+
+    @case ('resultat') {
+      <div class="bilan">
+        <div>
+          <p class="note">{{ session()!.noteExamen!.noteEstimee | number: '1.0-1' }}<small>/20</small></p>
+          <h1>Note estimée</h1>
+          <p class="aide">C'est l'avis de l'analyse automatique. Un formateur va la vérifier et fixer la note finale.</p>
+          <div class="actions">
+            <a class="bouton voix" routerLink="/resultats">Voir mes résultats</a>
+            <button class="clair" (click)="recommencer()">Nouvelle épreuve</button>
+          </div>
+        </div>
+        <div class="bloc clair-sur-sombre">
+          <h2>Vos six critères, sur 20</h2>
+          <app-criteres [notes]="notes()!" />
+          <ul class="reponses">
+            @for (id of enregistrements; track id; let i = $index) {
+              <li><a [routerLink]="['/enregistrements', id]">Détail de la réponse {{ i + 1 }}</a></li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
   }
-}
+</div>

@@ -1,0 +1,36 @@
+.scene { position: relative; overflow: hidden; background: var(--vert); color: #fff; }
+.dedans { position: relative; z-index: 1; max-width: 74rem; margin: 0 auto; padding: clamp(2.5rem, 4.5vw, 4rem) var(--bord) 0; }
+h1 { font-size: clamp(3rem, .9rem + 8.6vw, 8.75rem); font-weight: 800; line-height: .94; letter-spacing: -.025em; }
+.chapeau { max-width: 33rem; margin: 1.6rem 0 2rem; font-size: 1.2rem; line-height: 1.5; }
+.retour { min-height: 1.6rem; margin-top: 1rem; }
+.scene app-onde { height: clamp(9rem, 20vw, 15rem); margin: 0 -1rem; padding-bottom: 1.5rem; }
+
+/* La voix, agitee au depart, se pose jusqu'au cachet de l'attestation */
+.etapes svg { display: block; width: 100%; height: auto; margin: 1.25rem 0 .75rem; overflow: visible; }
+.etapes path { fill: none; stroke: var(--voix); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.etapes circle { fill: var(--nuit); }
+.etapes text { fill: #fff; font: 800 23px var(--titre); text-anchor: middle; }
+.etapes ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2rem; }
+.etapes p { margin-top: .5rem; color: var(--gris); }
+
+.exemple { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.5rem 3rem; align-items: center; padding: clamp(1.75rem, 4vw, 3rem); border-radius: 16px; background: var(--nuit); color: #fff; }
+.exemple .discret { margin-top: .75rem; color: #c4d2de; }
+blockquote { margin: 0; font: 600 clamp(1.5rem, 1.1rem + 1.8vw, 2.4rem)/1.2 var(--titre); letter-spacing: -.02em; color: var(--voix); text-wrap: balance; }
+blockquote span { white-space: nowrap; }
+
+.examens { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.5rem 3rem; }
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--trait); }
+dl div:first-child { padding-top: 0; border: 0; }
+dt { color: var(--gris); }
+dd { margin: 0; font: 700 1.35rem/1.2 var(--titre); }
+
+.page > section + section { margin-top: clamp(3rem, 7vw, 5rem); }
+footer { padding: 2rem var(--bord); background: var(--nuit); color: #c4d2de; }
+footer p { max-width: calc(74rem - 2 * var(--bord)); margin: 0 auto; }
+
+@media (max-width: 860px) {
+  .etapes ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 1.5rem; }
+  .exemple, .examens { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) { .etapes ol { grid-template-columns: minmax(0, 1fr); } }

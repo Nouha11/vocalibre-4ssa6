@@ -1,0 +1,10 @@
+:host { display: block; }
+.controle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.5rem 3rem; }
+.controle .discret { margin-top: .75rem; }
+.etroite .controle { grid-template-columns: minmax(0, 1fr); }
+.ligne { display: flex; gap: .75rem; margin-top: .35rem; }
+.ligne input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .04em; }
+.reponse { margin-top: 1rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--vert); color: #fff; }
+.reponse.mauvais { background: var(--rouge); }
+.reponse p { margin-top: .3rem; }
+@media (max-width: 860px) { .controle { grid-template-columns: minmax(0, 1fr); } }

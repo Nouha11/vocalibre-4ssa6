@@ -101,9 +101,12 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME: http://localhost:8099        # adresse ecrite dans tous les jetons (champ "iss")
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"   # les services peuvent quand meme l'appeler par http://keycloak:8099
     volumes:
       - keycloak_data:/opt/keycloak/data
       - ./Keycloak:/opt/keycloak/data/import:ro
+      - ./Keycloak/themes:/opt/keycloak/themes:ro   # page de connexion de Vocalibre
 
   # ---------- Bases de donnees ----------
   # Un seul serveur MySQL, une base par microservice (exam_db, recording_db, objectif_db)
@@ -150,7 +153,7 @@ services:
     image: ${DOCKERHUB_USER:-vocalibre}/content-service:1.0
     container_name: content-service
     environment:
-      <<: *env-commun
+      <<: [*env-commun, *env-jwt]
       SPRING_CLOUD_CONFIG_ENABLED: "false"   # a retirer quand config-server existera
     depends_on: *attendre-infra
     healthcheck:
@@ -162,7 +165,7 @@ services:
     image: ${DOCKERHUB_USER:-vocalibre}/recording-service:1.0
     container_name: recording-service
     environment:
-      <<: *env-commun
+      <<: [*env-commun, *env-jwt]
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/recording_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
     depends_on: &attendre-mysql
@@ -178,7 +181,9 @@ services:
     image: ${DOCKERHUB_USER:-vocalibre}/exam-service:1.0
     container_name: exam-service
     environment:
-      <<: *env-commun
+      <<: [*env-commun, *env-jwt]
+      # exam-service demande son propre jeton (messages RabbitMQ : pas d'utilisateur)
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8099/realms/${KEYCLOAK_REALM:-Vocalibre}/protocol/openid-connect/token
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/exam_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
     depends_on: *attendre-mysql
@@ -192,8 +197,8 @@ services:
     container_name: certification-service
     environment:
       <<: [*env-commun, *env-jwt]
-      # "docker" : sans jeton. "secure,docker" : jeton JWT obligatoire (voir Keycloak/README.md)
-      SPRING_PROFILES_ACTIVE: ${CERTIFICATION_PROFILES:-docker}
+      # profil "secure" : jeton JWT obligatoire
+      SPRING_PROFILES_ACTIVE: ${CERTIFICATION_PROFILES:-secure,docker}
       JWT_ISSUER: http://localhost:8099/realms/${KEYCLOAK_REALM:-Vocalibre}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-vocalibre-api}
       RABBIT_USER: ${RABBIT_USER:-vocalibre}
@@ -208,7 +213,7 @@ services:
     image: ${DOCKERHUB_USER:-vocalibre}/objectif-service:1.0
     container_name: objectif-service
     environment:
-      <<: *env-commun
+      <<: [*env-commun, *env-jwt]
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/objectif_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
     depends_on: *attendre-mysql
@@ -230,6 +235,20 @@ services:
     healthcheck:
       <<: *sante
       test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health"]
+
+  # ---------- Frontend (http://localhost:4200) ----------
+  # Le navigateur appelle la Gateway (8089) et Keycloak (8099) par localhost
+  frontend:
+    build: ./Frontend
+    image: ${DOCKERHUB_USER:-vocalibre}/frontend:1.0
+    container_name: frontend
+    ports: ["4200:4200"]
+    depends_on:
+      gateway: { condition: service_healthy }
+      keycloak: { condition: service_started }
+    healthcheck:
+      <<: *sante
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4200/"]
 
 networks:
   default:

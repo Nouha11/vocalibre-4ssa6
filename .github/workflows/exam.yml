@@ -1,0 +1,52 @@
+# CI d'exam-service (MS4) : a chaque push qui touche exam-service, GitHub lance les tests,
+# construit l'image Docker, puis demarre le service avec ses dependances pour verifier qu'il marche.
+# Resultat : onglet "Actions" du depot.
+name: MS4 exam-service
+
+on:
+  push:
+    paths: ['Backend/exam-service/**', '.github/workflows/exam.yml']
+  pull_request:
+    paths: ['Backend/exam-service/**', '.github/workflows/exam.yml']
+  workflow_dispatch:            # bouton "Run workflow" pour le lancer a la main
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. Compiler et lancer les tests unitaires et de securite
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: Backend/exam-service/pom.xml
+      - name: Lancer les tests
+        working-directory: Backend/exam-service
+        run: mvn -B -ntp test
+
+  # 2. Seulement si les tests passent : demarrer exam-service dans Docker
+  docker:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # compose demarre aussi MySQL, RabbitMQ et Eureka (depends_on), et --wait attend "healthy"
+      - name: Construire l'image et demarrer le service
+        run: docker compose up -d --build --wait --wait-timeout 300 exam-service
+      - name: Sans jeton, l'API doit repondre 401
+        run: |
+          code=$(docker compose exec -T exam-service curl -s -o /dev/null -w '%{http_code}' http://localhost:8084/api/sessions)
+          echo "Code recu : $code"
+          test "$code" = 401
+      - name: La documentation OpenAPI doit etre publique
+        run: docker compose exec -T exam-service curl -fsS -o /dev/null http://localhost:8084/v3/api-docs
+      - name: Afficher les logs en cas d'erreur
+        if: failure()
+        run: docker compose logs --tail 100 exam-service eureka

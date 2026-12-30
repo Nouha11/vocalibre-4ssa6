@@ -1,0 +1,114 @@
+# Eureka : objectif-service y trouve certification-service et content-service (OpenFeign)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eureka
+spec:
+  selector:
+    matchLabels: { app: eureka }
+  template:
+    metadata:
+      labels: { app: eureka }
+    spec:
+      containers:
+        - name: eureka
+          image: vocalibre/eureka:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8761 }]
+          env:
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx256m" }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8761 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 250Mi, cpu: 100m }
+            limits: { memory: 700Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eureka
+spec:
+  selector: { app: eureka }
+  ports: [{ port: 8761 }]
+---
+# certification-service (MS5) : regle de validation du niveau vise
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: certification-service
+spec:
+  selector:
+    matchLabels: { app: certification-service }
+  template:
+    metadata:
+      labels: { app: certification-service }
+    spec:
+      containers:
+        - name: certification-service
+          image: vocalibre/certification-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8087 }]
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: "secure,docker" }
+            - { name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE, value: "http://eureka:8761/eureka/" }
+            - { name: JWT_ISSUER, value: "http://localhost:8099/realms/Vocalibre" }
+            - { name: JWT_AUDIENCE, value: "vocalibre-api" }
+            - { name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI, value: "http://keycloak:8099/realms/Vocalibre/protocol/openid-connect/certs" }
+            - { name: RABBIT_USER, value: "vocalibre" }
+            - { name: RABBIT_PASSWORD, value: "vocalibre" }
+            - { name: SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP, value: "false" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx256m" }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8087 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 350Mi, cpu: 100m }
+            limits: { memory: 700Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: certification-service
+spec:
+  selector: { app: certification-service }
+  ports: [{ port: 8087 }]
+---
+# content-service (MS2) : parcours de preparation
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-service
+spec:
+  selector:
+    matchLabels: { app: content-service }
+  template:
+    metadata:
+      labels: { app: content-service }
+    spec:
+      containers:
+        - name: content-service
+          image: vocalibre/content-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8082 }]
+          env:
+            - { name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE, value: "http://eureka:8761/eureka/" }
+            - { name: SPRING_CLOUD_CONFIG_ENABLED, value: "false" }
+            - { name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI, value: "http://localhost:8099/realms/Vocalibre" }
+            - { name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI, value: "http://keycloak:8099/realms/Vocalibre/protocol/openid-connect/certs" }
+            - { name: SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP, value: "false" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx256m" }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8082 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 350Mi, cpu: 100m }
+            limits: { memory: 700Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-service
+spec:
+  selector: { app: content-service }
+  ports: [{ port: 8082 }]
