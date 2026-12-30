@@ -41,6 +41,15 @@ public class CertificationDocs {
                     case "204" -> "Règle supprimée";
                     default -> "Opération réussie";
                 });
+                if (path.contains("/controle/")) {
+                    op.setSecurity(List.of());
+                    responses.addApiResponse("404", new ApiResponse().description("Code inconnu"));
+                    responses.addApiResponse("410", new ApiResponse().description("Attestation révoquée"));
+                    return;
+                }
+                if (path.endsWith("/pdf")) {
+                    responses.addApiResponse("410", new ApiResponse().description("Attestation révoquée"));
+                }
                 responses.addApiResponse("401", new ApiResponse().description("Jeton manquant ou invalide"))
                          .addApiResponse("403", new ApiResponse().description("Rôle ou propriétaire incorrect"));
                 if (path.contains("{")) responses.addApiResponse("404", new ApiResponse().description("Ressource introuvable"));

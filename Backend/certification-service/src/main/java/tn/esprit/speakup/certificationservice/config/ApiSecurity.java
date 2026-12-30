@@ -41,7 +41,8 @@ public class ApiSecurity {
                             .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN") ||
                                 (role.getAuthority().equals("ROLE_APPRENANT") &&
                                 auth.get().getName().equals(context.getVariables().get("id"))))))
-                    .requestMatchers(HttpMethod.GET, "/api/regles", "/api/attestations/verifier/**").hasAnyRole("ADMIN","APPRENANT")
+                    .requestMatchers(HttpMethod.GET, "/api/attestations/controle/*").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/attestations/*/pdf", "/api/regles", "/api/attestations/verifier/**").hasAnyRole("ADMIN","APPRENANT")
                     .requestMatchers(HttpMethod.POST, "/api/attestations").hasAnyRole("ADMIN","APPRENANT")
                     .requestMatchers("/api/regles/**", "/api/attestations/*/revoquer", "/actuator/**").hasRole("ADMIN")
                     .anyRequest().denyAll()).build();
