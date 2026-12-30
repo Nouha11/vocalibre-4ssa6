@@ -19,6 +19,7 @@ import tn.esprit.speakup.exam.dto.ReponseRequest;
 import tn.esprit.speakup.exam.dto.SessionDto;
 import tn.esprit.speakup.exam.dto.SessionRequest;
 import tn.esprit.speakup.exam.dto.SessionResponse;
+import tn.esprit.speakup.exam.dto.SessionUpdateRequest;
 import tn.esprit.speakup.exam.service.NoteService;
 import tn.esprit.speakup.exam.service.SessionService;
 
@@ -132,5 +133,17 @@ public class SessionController {
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         sessionService.supprimer(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // 10. Modifier une session tant qu'elle n'a pas commencé (un nouveau sujet est tiré)
+    @Operation(summary = "Modifier une session pas encore commencée (un nouveau sujet est tiré)")
+    @ApiResponse(responseCode = "200", description = "Session modifiee, avec son nouveau sujet")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Session introuvable, ou aucun sujet pour ces criteres", content = @Content)
+    @ApiResponse(responseCode = "409", description = "La session a deja commence", content = @Content)
+    @ApiResponse(responseCode = "503", description = "content-service indisponible", content = @Content)
+    @PutMapping("/{id}")
+    public SessionResponse modifier(@PathVariable Long id, @Valid @RequestBody SessionUpdateRequest req) {
+        return sessionService.modifier(id, req);
     }
 }
