@@ -13,6 +13,8 @@
     "@angular/forms": "^20.3.0",
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
     "keycloak-js": "^26.2.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.8.0",

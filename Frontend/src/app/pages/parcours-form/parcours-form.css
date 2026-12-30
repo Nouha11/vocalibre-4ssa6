@@ -1,0 +1,5 @@
+form { display: grid; gap: 1.5rem; }
+.cote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+li label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .7rem 0; border-top: 1px solid var(--trait); cursor: pointer; }
+li label:hover { background: var(--fond); }
+@media (max-width: 620px) { .cote { grid-template-columns: minmax(0, 1fr); } }

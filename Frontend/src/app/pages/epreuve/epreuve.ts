@@ -1,139 +1,129 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { Criteres } from '../../composants/criteres';
+import { Onde } from '../../composants/onde';
+import { Studio } from '../../composants/studio';
 import { Api, messageErreur } from '../../core/api';
-import { Auth } from '../../core/auth';
-import { CERTIFICATIONS, Langue, NIVEAUX, Session, Sujet } from '../../core/modeles';
+import { InsecablePipe, CERTIFICATIONS, ChronoPipe, NOMS_NIVEAUX, moyenne } from '../../core/libelles';
+import { Langue, Notes, Regle, Session, Sujet } from '../../core/modeles';
 
 type Etape = 'choix' | 'preparation' | 'passage' | 'analyse' | 'resultat';
 
+// L'epreuve blanche, dans les conditions de l'examen :
+// choix -> preparation chronometree -> reponses -> analyse -> note estimee
 @Component({
   selector: 'app-epreuve',
-  imports: [FormsModule, RouterLink, DecimalPipe],
+  imports: [FormsModule, RouterLink, DecimalPipe, ChronoPipe, Studio, Onde, Criteres, InsecablePipe],
   templateUrl: './epreuve.html',
+  styleUrl: './epreuve.css',
 })
 export class Epreuve implements OnDestroy {
   private api = inject(Api);
-  private auth = inject(Auth);
 
-  certifications = CERTIFICATIONS;
-  niveaux = NIVEAUX;
-  langue: Langue = 'FR';
-  certification = 'DELF';
-  niveau = 'B1';
+  etapes = [
+    { code: 'preparation', nom: 'Préparation' },
+    { code: 'passage', nom: 'Réponses' },
+    { code: 'analyse', nom: 'Analyse' },
+    { code: 'resultat', nom: 'Note' },
+  ];
+  noms = NOMS_NIVEAUX;
 
+  // Choix de l'epreuve
+  langue = signal<Langue>('FR');
+  certification = signal('DELF');
+  niveau = signal('B1');
+  regles = signal<Regle[]>([]);
+  certifications = computed(() => CERTIFICATIONS.filter((c) => c.langue === this.langue()));
+  niveaux = computed(() => CERTIFICATIONS.find((c) => c.nom === this.certification())!.niveaux);
+  regle = computed(() => this.regles().find((r) => r.niveau === this.niveau()));
+
+  // Deroulement
   etape = signal<Etape>('choix');
+  rang = computed(() => this.etapes.findIndex((e) => e.code === this.etape()));
   sujet = signal<Sujet | null>(null);
-  session = signal<Session | null>(null);
   question = signal(0);
-  enCours = signal(false);
+  reste = signal(0); // secondes de preparation
   envoi = signal(false);
-  secondes = signal(0);
-  audio = signal<string | null>(null);
   erreur = signal('');
+  dureeReponse = computed(() => Math.round(this.sujet()!.dureeParoleSec / this.sujet()!.relances.length));
 
-  sessionId = 0;
-  questionTexte = computed(() => this.sujet()?.relances[this.question()] ?? '');
-  chrono = computed(() => {
-    const s = this.secondes();
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  });
+  // Resultat
+  session = signal<Session | null>(null);
+  notes = signal<Notes | null>(null);
+  analysees = signal(0);
+  enregistrements: number[] = [];
 
-  private enregistreur: MediaRecorder | null = null;
+  private sessionId = 0;
   private minuterie: ReturnType<typeof setInterval> | undefined;
   private quitte = false;
 
-  changerLangue(langue: Langue): void {
-    this.langue = langue;
-    this.certification = CERTIFICATIONS[langue][0];
-  }
-
-  // exam-service cree la session et demande un sujet a content-service
-  async commencer(): Promise<void> {
-    await this.essayer(async () => {
-      const cree = await firstValueFrom(
-        this.api.creerSession({
-          apprenantId: this.auth.id,
-          langue: this.langue,
-          certification: this.certification,
-          niveauVise: this.niveau,
-        }),
-      );
-      this.sessionId = cree.sessionId;
-      this.sujet.set(cree.sujet);
-      this.question.set(0);
-      await firstValueFrom(this.api.preparer(this.sessionId));
-      this.etape.set('preparation');
+  constructor() {
+    this.api.regles().subscribe({ next: (r) => this.regles.set(r), error: () => {} });
+    // On propose l'examen que l'apprenant prepare
+    this.api.mesObjectifs().subscribe({
+      next: (objectifs) => {
+        const o = objectifs.find((x) => x.statut === 'EN_COURS');
+        if (!o || this.etape() !== 'choix') return;
+        this.langue.set(o.langue);
+        this.choisirCertification(o.certification);
+        this.niveau.set(o.niveauCible);
+      },
+      error: () => {},
     });
   }
 
-  async passer(): Promise<void> {
-    await this.essayer(async () => {
+  choisirLangue(langue: Langue): void {
+    this.langue.set(langue);
+    this.choisirCertification(this.certifications()[0].nom);
+  }
+
+  choisirCertification(nom: string): void {
+    this.certification.set(nom);
+    if (!this.niveaux().includes(this.niveau())) this.niveau.set(this.niveaux()[0]);
+  }
+
+  // exam-service cree la session et demande un sujet a content-service
+  commencer(): Promise<void> {
+    return this.essayer(async () => {
+      const cree = await firstValueFrom(this.api.creerSession(this.langue(), this.certification(), this.niveau()));
+      await firstValueFrom(this.api.preparer(cree.sessionId));
+      this.sessionId = cree.sessionId;
+      this.sujet.set(cree.sujet);
+      this.question.set(0);
+      this.enregistrements = [];
+      this.etape.set('preparation');
+      this.lancerPreparation(cree.sujet.dureePreparationSec);
+    });
+  }
+
+  private lancerPreparation(duree: number): void {
+    this.reste.set(duree);
+    if (!duree) return;
+    this.minuterie = setInterval(() => {
+      this.reste.update((s) => s - 1);
+      if (this.reste() <= 0) this.passer(); // temps ecoule : l'epreuve commence
+    }, 1000);
+  }
+
+  passer(): Promise<void> {
+    clearInterval(this.minuterie);
+    return this.essayer(async () => {
       await firstValueFrom(this.api.passer(this.sessionId));
       this.etape.set('passage');
     });
   }
 
-  async parler(): Promise<void> {
-    this.erreur.set('');
-    this.oublierAudio();
-    let micro: MediaStream;
-    try {
-      micro = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      this.erreur.set('Micro indisponible : autorisez-le dans le navigateur, ou choisissez un fichier audio.');
-      return;
-    }
-    const morceaux: Blob[] = [];
-    this.enregistreur = new MediaRecorder(micro);
-    this.enregistreur.ondataavailable = (e) => morceaux.push(e.data);
-    this.enregistreur.onstop = () => {
-      micro.getTracks().forEach((t) => t.stop());
-      this.audio.set(URL.createObjectURL(new Blob(morceaux, { type: 'audio/webm' })));
-    };
-    this.enregistreur.start();
-    this.secondes.set(0);
-    this.enCours.set(true);
-    this.minuterie = setInterval(() => this.secondes.update((s) => s + 1), 1000);
-  }
-
-  arreter(): void {
-    clearInterval(this.minuterie);
-    if (this.enregistreur?.state === 'recording') {
-      this.enregistreur.stop();
-    }
-    this.enCours.set(false);
-  }
-
-  choisirFichier(evenement: Event): void {
-    const fichier = (evenement.target as HTMLInputElement).files?.[0];
-    if (!fichier) return;
-    this.oublierAudio();
-    const adresse = URL.createObjectURL(fichier);
-    this.audio.set(adresse);
-    const lecteur = new Audio(adresse);
-    lecteur.onloadedmetadata = () =>
-      this.secondes.set(Number.isFinite(lecteur.duration) ? Math.round(lecteur.duration) : 0);
-  }
-
   // recording-service enregistre la reponse, puis exam-service la rattache a la question
-  async envoyer(): Promise<void> {
-    await this.essayer(async () => {
+  repondre(duree: number): Promise<void> {
+    return this.essayer(async () => {
       const ordre = this.question() + 1;
-      const nomFichier = `session-${this.sessionId}-question-${ordre}.webm`;
-      const enregistrement = await firstValueFrom(
-        this.api.enregistrer({
-          utilisateurId: this.auth.utilisateurId,
-          sujetId: this.sujet()!.id,
-          nomFichier,
-          cheminStockage: `/audio/${nomFichier}`,
-          dureeSecondes: Math.max(1, this.secondes()),
-        }),
-      );
+      const nom = `session-${this.sessionId}-question-${ordre}.webm`;
+      const enregistrement = await firstValueFrom(this.api.deposer(this.sujet()!.id, nom, duree));
       await firstValueFrom(this.api.repondre(this.sessionId, ordre, enregistrement.id));
-      this.oublierAudio();
+      this.enregistrements.push(enregistrement.id);
       if (ordre < this.sujet()!.relances.length) {
         this.question.set(ordre);
       } else {
@@ -143,38 +133,38 @@ export class Epreuve implements OnDestroy {
     });
   }
 
-  // L'analyse est asynchrone (RabbitMQ) : on relit la session jusqu'a l'arrivee de la note
+  // L'analyse est asynchrone (RabbitMQ) : on relit les enregistrements et la session jusqu'a la note
   private async attendreNote(): Promise<void> {
     for (let i = 0; i < 40 && !this.quitte; i++) {
-      const session = await firstValueFrom(this.api.session(this.sessionId));
+      const [session, ...reponses] = await Promise.all([
+        firstValueFrom(this.api.session(this.sessionId)),
+        ...this.enregistrements.map((id) => firstValueFrom(this.api.enregistrement(id))),
+      ]);
+      this.analysees.set(reponses.filter((r) => r.statut === 'ANALYZED').length);
       if (session.noteExamen) {
+        const rapports = await firstValueFrom(forkJoin(this.enregistrements.map((id) => this.api.rapport(id))));
+        this.notes.set(moyenne(rapports));
         this.session.set(session);
         this.etape.set('resultat');
         return;
       }
-      await new Promise((ok) => setTimeout(ok, 1500));
+      await new Promise((ok) => setTimeout(ok, 1200));
     }
     if (!this.quitte) {
-      this.erreur.set("L'analyse prend plus de temps que prévu. La note apparaîtra dans « Mes résultats ».");
+      this.erreur.set("L'analyse prend plus de temps que prévu. La note apparaîtra dans vos résultats.");
     }
   }
 
   recommencer(): void {
-    this.sujet.set(null);
     this.session.set(null);
+    this.notes.set(null);
+    this.analysees.set(0);
     this.etape.set('choix');
   }
 
   ngOnDestroy(): void {
     this.quitte = true;
-    this.arreter();
-    this.oublierAudio();
-  }
-
-  private oublierAudio(): void {
-    if (this.audio()) URL.revokeObjectURL(this.audio()!);
-    this.audio.set(null);
-    this.secondes.set(0);
+    clearInterval(this.minuterie);
   }
 
   private async essayer(action: () => Promise<void>): Promise<void> {

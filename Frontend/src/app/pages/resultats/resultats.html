@@ -1,87 +1,67 @@
-<div class="titre">
-  <h1>Mes résultats</h1>
-  <button class="lien" (click)="charger()">Actualiser</button>
-</div>
+<div class="page">
+  <div class="tete">
+    <h1>Mes résultats</h1>
+    <button class="second court" (click)="charger()">Actualiser</button>
+  </div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+  @if (message()) { <p class="avis" role="status">{{ message() }}</p> }
 
-@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-@if (message()) { <p class="succes" role="status">{{ message() }}</p> }
+  @for (n of obtenus(); track n.id) {
+    <section class="attestation">
+      <div>
+        <h2>Niveau {{ n.niveau }} validé en {{ langues[n.langue].toLowerCase() }}</h2>
+        @if (n.attestation; as a) {
+          <p>Attestation {{ a.numero }}, délivrée le {{ a.dateEmission | date: 'd MMMM y' }}.</p>
+          <div class="actions">
+            <button (click)="telecharger(a)">Télécharger le PDF</button>
+            <button class="lien" (click)="copier(a.codeVerification)">Copier le code de vérification</button>
+          </div>
+        } @else {
+          <p>Vous avez réussi le nombre d'épreuves demandé. Votre attestation peut être délivrée.</p>
+          <div class="actions"><button (click)="demander(n.langue)">Demander mon attestation</button></div>
+        }
+      </div>
+      <div class="cachet"><strong>{{ n.niveau }}</strong><span>{{ noms[n.niveau] }}</span></div>
+    </section>
+  }
 
-<h2>Épreuves blanches</h2>
-<table>
-  <thead><tr><th>N°</th><th>Langue</th><th>Niveau visé</th><th>Statut</th><th>Note estimée</th><th>Note finale</th></tr></thead>
-  <tbody>
-    @for (s of sessions(); track s.id) {
-      <tr>
-        <td>{{ s.id }}</td><td>{{ s.langue }}</td><td>{{ s.niveauVise }}</td><td>{{ statut(s.statut) }}</td>
-        <td>{{ s.noteExamen?.noteEstimee ? (s.noteExamen?.noteEstimee | number: '1.0-2') : '–' }}</td>
-        <td><strong>{{ s.noteExamen?.validee ? (s.noteExamen?.noteAjusteeFormateur | number: '1.0-2') : '–' }}</strong></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="6" class="discret">Aucune épreuve pour le moment.</td></tr>
+  <section>
+    <h2>Épreuves blanches</h2>
+    @if (epreuves().length) {
+      <div class="defile">
+        <table>
+          <thead><tr><th>Épreuve</th><th>Note finale</th><th>Note estimée</th><th>Avancement</th><th>Détail</th></tr></thead>
+          <tbody>
+            @for (s of epreuves(); track s.id) {
+              <tr>
+                <th scope="row">{{ langues[s.langue] }} {{ s.niveauVise }}<span class="discret petit"> n° {{ s.id }}</span></th>
+                <td class="finale">{{ s.noteExamen?.validee ? (s.noteExamen?.noteAjusteeFormateur | number: '1.0-2') : '' }}</td>
+                <td class="chiffres">{{ s.noteExamen ? (s.noteExamen.noteEstimee | number: '1.0-1') : '' }}</td>
+                <td><span class="etat" [class.bon]="s.statut === 'VALIDEE'" [class.attente]="s.statut === 'NOTEE' || s.statut === 'EN_ANALYSE'" [class.neutre]="s.statut === 'EN_PASSAGE' || s.statut === 'EN_PREPARATION' || s.statut === 'CREEE'">{{ statut(s.statut) }}</span></td>
+                <td class="liens">
+                  @for (r of s.reponses; track r.id) { <a [routerLink]="['/enregistrements', r.id]">Réponse {{ r.epreuve!.question }}</a> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="vide">Vous n'avez pas encore passé d'épreuve. <a routerLink="/epreuve">Commencer une épreuve blanche</a></p>
     }
-  </tbody>
-</table>
+  </section>
 
-<h2>Niveau estimé</h2>
-<table>
-  <thead><tr><th>Langue</th><th>Niveau</th><th>Date</th><th></th></tr></thead>
-  <tbody>
-    @for (n of niveaux(); track n.id) {
-      <tr>
-        <td>{{ n.langue }}</td><td><strong>{{ n.niveau }}</strong></td><td>{{ n.dateEstimation | date: 'd MMM y' }}</td>
-        <td class="droite"><button class="secondaire petit" (click)="demanderAttestation(n.langue)">Demander l'attestation</button></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="4" class="discret">Le niveau est calculé quand une épreuve est validée.</td></tr>
-    }
-  </tbody>
-</table>
-
-@if (attestations().length) {
-  <h2>Attestations</h2>
-  <table>
-    <thead><tr><th>Numéro</th><th>Langue</th><th>Niveau</th><th>Émise le</th><th>Statut</th><th></th></tr></thead>
-    <tbody>
-      @for (a of attestations(); track a.id) {
-        <tr>
-          <td>{{ a.numero }}</td><td>{{ a.langue }}</td><td>{{ a.niveauAtteint }}</td>
-          <td>{{ a.dateEmission | date: 'd MMM y' }}</td><td>{{ statut(a.statut) }}</td>
-          <td class="droite">
-            @if (a.statut === 'EMISE') { <button class="secondaire petit" (click)="telecharger(a)">Télécharger le PDF</button> }
-          </td>
-        </tr>
+  <section>
+    <h2>Entraînements</h2>
+    <ul class="lignes">
+      @for (e of entrainements(); track e.id) {
+        <li>
+          <a [routerLink]="['/enregistrements', e.id]">{{ intitule(e.sujetId) | insecable }}</a>
+          <span class="discret petit">{{ e.dateCreation | date: "d MMMM 'à' HH:mm" }}</span>
+        </li>
+      } @empty {
+        <li class="vide"><p>Vos enregistrements libres apparaîtront ici. <a routerLink="/sujets">Choisir un sujet</a></p></li>
       }
-    </tbody>
-  </table>
-}
-
-<h2>Objectifs</h2>
-<table>
-  <thead><tr><th>Certification</th><th>Niveau</th><th>Examen</th><th>Statut</th><th></th></tr></thead>
-  <tbody>
-    @for (o of objectifs(); track o.id) {
-      <tr>
-        <td>{{ o.certification }}</td><td>{{ o.niveauCible }}</td><td>{{ o.dateExamen | date: 'd MMM y' }}</td>
-        <td>{{ statut(o.statut) }}</td>
-        <td class="droite"><button class="lien" (click)="supprimerObjectif(o)">Supprimer</button></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="5" class="discret">Aucun objectif.</td></tr>
-    }
-  </tbody>
-</table>
-
-<form class="formulaire" (ngSubmit)="ajouterObjectif()">
-  <label>Certification
-    <select name="certification" [(ngModel)]="objectif.certification">
-      @for (c of certifications; track c) { <option [value]="c">{{ c }}</option> }
-    </select>
-  </label>
-  <label>Niveau
-    <select name="niveau" [(ngModel)]="objectif.niveauCible">
-      @for (n of choixNiveaux; track n) { <option [value]="n">{{ n }}</option> }
-    </select>
-  </label>
-  <label>Date de l'examen <input type="date" name="date" required [(ngModel)]="objectif.dateExamen"></label>
-  <button [disabled]="!objectif.dateExamen">Ajouter</button>
-</form>
+    </ul>
+  </section>
+</div>

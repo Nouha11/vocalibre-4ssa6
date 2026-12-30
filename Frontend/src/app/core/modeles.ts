@@ -1,9 +1,5 @@
 export type Langue = 'FR' | 'EN';
-export const NIVEAUX = ['B1', 'B2', 'C1', 'C2'];
-export const CERTIFICATIONS: Record<Langue, string[]> = {
-  FR: ['DELF', 'DALF', 'TCF'],
-  EN: ['CAMBRIDGE', 'IELTS', 'TOEFL'],
-};
+export type Notes = Record<Critere, number>;
 
 export const CRITERES = [
   { cle: 'prononciation', nom: 'Prononciation' },
@@ -14,8 +10,8 @@ export const CRITERES = [
   { cle: 'coherence', nom: 'Cohérence' },
 ] as const;
 export type Critere = (typeof CRITERES)[number]['cle'];
-export type Notes = Record<Critere, number>;
 
+// content-service
 export interface Sujet {
   id: number;
   intitule: string;
@@ -27,6 +23,17 @@ export interface Sujet {
   dureePreparationSec: number;
   dureeParoleSec: number;
   relances: string[];
+  competencesCiblees: string[];
+  auteurId?: string;
+}
+
+export interface Parcours {
+  id: number;
+  titre: string;
+  description: string;
+  langue: Langue;
+  niveau: string;
+  sujets: Sujet[];
 }
 
 export interface Recommandation {
@@ -35,6 +42,7 @@ export interface Recommandation {
   sujet: Sujet;
 }
 
+// exam-service
 export interface SessionCreee {
   sessionId: number;
   statut: string;
@@ -50,6 +58,7 @@ export interface Session {
   noteExamen: { noteEstimee: number; noteAjusteeFormateur: number | null; validee: boolean } | null;
 }
 
+// recording-service
 export interface Enregistrement {
   id: number;
   utilisateurId: number;
@@ -60,6 +69,30 @@ export interface Enregistrement {
   dateCreation: string;
 }
 
+export interface Evenement {
+  id: number;
+  typeEvenement: string;
+  aggregateId: number;
+  statut: string;
+  dateCreation: string;
+  datePublication: string | null;
+}
+
+// analysis-service
+export interface Rapport {
+  enregistrementId: number;
+  sujetId: number;
+  langue: Langue;
+  niveauEstimeCECRL: string;
+  dateAnalyse: string;
+  transcription: { texte: string; modeleSTT: string; debitMotsParMinute: number; nbPauses: number };
+  scores: Notes; // de 0 a 100
+  erreurs: { type: string; extrait: string; correction: string; regle: string }[];
+  conseils: { texte: string }[];
+  erreursParType: Record<string, number>;
+}
+
+// feedback-service
 export interface Correction extends Notes {
   id: number;
   enregistrementId: number;
@@ -70,13 +103,7 @@ export interface Correction extends Notes {
   statut: 'BROUILLON' | 'VALIDEE';
 }
 
-export interface Rapport {
-  enregistrementId: number;
-  niveauEstimeCECRL: string;
-  scores: Notes;
-  conseils: { texte: string }[];
-}
-
+// certification-service
 export interface Niveau {
   id: number;
   langue: Langue;
@@ -87,19 +114,11 @@ export interface Niveau {
 export interface Attestation {
   id: number;
   numero: string;
+  apprenantId: string;
   langue: Langue;
   niveauAtteint: string;
   dateEmission: string;
   codeVerification: string;
-  statut: string;
-}
-
-export interface Objectif {
-  id: number;
-  certification: string;
-  langue: Langue;
-  niveauCible: string;
-  dateExamen: string;
   statut: string;
 }
 
@@ -110,11 +129,15 @@ export interface Regle {
   nbSessionsMin: number;
 }
 
-export interface Evenement {
+// objectif-service
+export interface Objectif {
   id: number;
-  typeEvenement: string;
-  aggregateId: number;
+  certification: string;
+  langue: Langue;
+  niveauCible: string;
+  dateExamen: string;
+  parcoursId: number;
+  noteMinimaleRequise: number;
+  nbSessionsMinRequis: number;
   statut: string;
-  dateCreation: string;
-  datePublication: string | null;
 }

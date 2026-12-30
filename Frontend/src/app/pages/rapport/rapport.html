@@ -1,0 +1,80 @@
+<div class="page">
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  @if (enregistrement(); as e) {
+    <div class="tete">
+      <div>
+        <h1>{{ (sujet()?.intitule ?? 'Votre enregistrement') | insecable }}</h1>
+        <p>
+          {{ epreuve() ? 'Épreuve blanche ' + epreuve()!.session + ', réponse ' + epreuve()!.question : 'Entraînement' }}
+          du {{ e.dateCreation | date: 'd MMMM y' }}, {{ e.dureeSecondes | minutes }} de parole.
+        </p>
+      </div>
+      @if (auth.aRole('APPRENANT') && !epreuve()) {
+        <a class="bouton second" [routerLink]="['/sujets', e.sujetId]">Recommencer ce sujet</a>
+      }
+    </div>
+  }
+
+  @if (rapport(); as r) {
+    <div class="deux">
+      <section class="bloc">
+        <h2>Vos six critères, sur 20</h2>
+        <app-criteres [notes]="notes()!" [reperes]="correction()" />
+      </section>
+
+      <div class="pile">
+        <section class="niveau">
+          <p>Niveau entendu</p>
+          <strong>{{ r.niveauEstimeCECRL }}</strong>
+          <p>{{ r.transcription.debitMotsParMinute }} mots par minute, {{ r.transcription.nbPauses }} {{ r.transcription.nbPauses > 1 ? 'pauses' : 'pause' }}</p>
+        </section>
+        @for (c of r.conseils; track $index) {
+          <section class="conseil"><h2>Conseil</h2><p>{{ c.texte.replace('en priorite', 'en priorité') }}</p></section>
+        }
+      </div>
+    </div>
+
+    @if (correction(); as c) {
+      <section class="formateur">
+        <div>
+          <h2>Le mot du formateur</h2>
+          <blockquote>{{ c.commentaireGeneral }}</blockquote>
+          <p>Corrigé le {{ c.dateCorrection | date: 'd MMMM y' }}</p>
+        </div>
+        <p class="note">{{ c.noteGlobale | number: '1.0-2' }}<small>/20</small></p>
+      </section>
+    } @else if (epreuve()) {
+      <section class="avis">Un formateur va corriger cette réponse. Sa note apparaîtra ici.</section>
+    }
+
+    <section>
+      <h2>Erreurs relevées</h2>
+      <ul class="releve">
+        @for (e of erreurs(); track e.type) {
+          <li><strong>{{ e.nombre }}</strong> {{ e.type }}</li>
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Transcription</h2>
+      @if (simule()) {
+        <p class="discret texte">La version actuelle simule l'analyse&nbsp;: le texte de votre enregistrement n'est pas encore transcrit.</p>
+      } @else {
+        <p class="texte transcription">{{ r.transcription.texte }}</p>
+        <ul class="lignes">
+          @for (e of r.erreurs; track $index) {
+            <li><p><del>{{ e.extrait }}</del> <ins>{{ e.correction }}</ins></p><span class="discret petit">{{ e.regle }}</span></li>
+          }
+        </ul>
+      }
+    </section>
+  } @else if (!erreur()) {
+    <section class="attente" role="status">
+      <app-onde />
+      <h2>Nous écoutons votre enregistrement</h2>
+      <p>L'analyse arrive dans quelques secondes. Vous pouvez aussi quitter la page, elle vous attendra dans vos résultats.</p>
+    </section>
+  }
+</div>

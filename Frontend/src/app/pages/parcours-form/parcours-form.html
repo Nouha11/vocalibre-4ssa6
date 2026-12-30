@@ -1,0 +1,47 @@
+<div class="page etroite">
+  <div class="tete">
+    <div>
+      <h1>Créer un parcours</h1>
+      <p>Des sujets à travailler ensemble. Le parcours est proposé à l'apprenant qui vise ce niveau.</p>
+    </div>
+  </div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  <form class="bloc" #f="ngForm" (ngSubmit)="enregistrer()">
+    <label class="champ">Titre <input name="titre" required maxlength="150" [(ngModel)]="titre"></label>
+    <label class="champ">Description <textarea name="description" rows="2" maxlength="1000" [(ngModel)]="description"></textarea></label>
+    <div class="cote">
+      <fieldset>
+        <legend>Langue</legend>
+        <div class="choix">
+          <label><input type="radio" name="langue" value="FR" [ngModel]="langue()" (ngModelChange)="changerLangue($event)">Français</label>
+          <label><input type="radio" name="langue" value="EN" [ngModel]="langue()" (ngModelChange)="changerLangue($event)">Anglais</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Niveau visé</legend>
+        <div class="choix">
+          @for (n of niveaux; track n) { <label><input type="radio" name="niveau" [value]="n" [(ngModel)]="niveau">{{ n }}</label> }
+        </div>
+      </fieldset>
+    </div>
+    <fieldset>
+      <legend>Sujets du parcours</legend>
+      <ul>
+        @for (s of visibles(); track s.id) {
+          <li>
+            <label>
+              <input type="checkbox" [name]="'sujet' + s.id" [ngModel]="choisis().includes(s.id)" (ngModelChange)="basculer(s.id)">
+              <span>{{ s.intitule | insecable }}</span>
+              <span class="discret">{{ s.niveau }}</span>
+            </label>
+          </li>
+        }
+      </ul>
+    </fieldset>
+    <div class="actions">
+      <button [disabled]="f.invalid || !choisis().length">Enregistrer le parcours</button>
+      <a routerLink="/sujets">Annuler</a>
+    </div>
+  </form>
+</div>

@@ -1,69 +1,93 @@
-<div class="titre">
-  <h1>Corrections</h1>
-  <button class="lien" (click)="charger()">Actualiser</button>
-</div>
+<div class="page">
+  <div class="tete">
+    <h1>Corrections</h1>
+    <button class="second court" (click)="charger()">Actualiser</button>
+  </div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+  @if (message()) { <p class="avis" role="status">{{ message() }}</p> }
 
-@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-@if (message()) { <p class="succes" role="status">{{ message() }}</p> }
-
-@if (enregistrementId() !== null) {
-  <section class="feuille">
-    <h2>Enregistrement n° {{ enregistrementId() }}</h2>
-    @if (rapport(); as r) {
-      <p class="discret">Analyse automatique : niveau {{ r.niveauEstimeCECRL }}. {{ r.conseils[0]?.texte }}</p>
-    }
-    <form #f="ngForm">
-      <div class="notes">
-        @for (c of criteres; track c.cle) {
-          <label>{{ c.nom }}
-            <input type="number" min="0" max="20" step="0.5" required [name]="c.cle" [(ngModel)]="notes[c.cle]">
-            @if (rapport(); as r) { <small>analyse : {{ r.scores[c.cle] / 5 | number: '1.0-1' }}</small> }
-          </label>
+  <div class="bureau">
+    <aside>
+      <h2>À corriger <span>{{ aCorriger().length }}</span></h2>
+      <ul>
+        @for (e of aCorriger(); track e.id) {
+          <li>
+            <button class="copie" [class.ouverte]="ouvert()?.id === e.id" (click)="choisir(e)">
+              <strong>{{ (sujet(e.sujetId)?.intitule ?? 'Sujet ' + e.sujetId) | insecable }}</strong>
+              <span>{{ origine(e) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="vide">Tout est corrigé. Les prochains enregistrements arriveront ici.</li>
         }
-      </div>
-      <label>Commentaire
-        <textarea name="commentaire" rows="3" required [(ngModel)]="commentaire"></textarea>
-      </label>
-      <div class="actions">
-        <button type="button" [disabled]="f.invalid" (click)="sauver('VALIDEE')">Valider</button>
-        <button type="button" class="secondaire" [disabled]="f.invalid" (click)="sauver('BROUILLON')">Garder en brouillon</button>
-        <button type="button" class="lien" (click)="fermer()">Annuler</button>
-      </div>
-    </form>
-  </section>
-}
+      </ul>
 
-<h2>À corriger</h2>
-<table>
-  <thead><tr><th>N°</th><th>Fichier</th><th>Durée</th><th>Reçu le</th><th></th></tr></thead>
-  <tbody>
-    @for (e of aCorriger(); track e.id) {
-      <tr>
-        <td>{{ e.id }}</td><td>{{ e.nomFichier }}</td><td>{{ e.dureeSecondes }} s</td>
-        <td>{{ e.dateCreation | date: 'd MMM, HH:mm' }}</td>
-        <td class="droite"><button class="petit" (click)="ouvrir(e.id)">Corriger</button></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="5" class="discret">Rien à corriger.</td></tr>
-    }
-  </tbody>
-</table>
+      @if (faites().length) {
+        <h2>Corrigées <span>{{ faites().length }}</span></h2>
+        <ul>
+          @for (c of faites(); track c.id) {
+            <li>
+              <button class="copie" [class.ouverte]="correction()?.id === c.id && ouvert()" (click)="choisir(enregistrement(c.enregistrementId), c)">
+                <strong>{{ (sujet(enregistrement(c.enregistrementId)?.sujetId ?? 0)?.intitule ?? 'Enregistrement ' + c.enregistrementId) | insecable }}</strong>
+                <span>{{ c.noteGlobale | number: '1.0-2' }}/20{{ c.statut === 'BROUILLON' ? ', brouillon' : '' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
 
-<h2>Corrections faites</h2>
-<table>
-  <thead><tr><th>Enregistrement</th><th>Formateur</th><th>Note</th><th>Commentaire</th><th>Statut</th><th></th></tr></thead>
-  <tbody>
-    @for (c of corrections(); track c.id) {
-      <tr>
-        <td>{{ c.enregistrementId }}</td><td>{{ c.formateurId }}</td><td>{{ c.noteGlobale | number: '1.0-2' }}</td>
-        <td>{{ c.commentaireGeneral }}</td><td>{{ c.statut === 'VALIDEE' ? 'Validée' : 'Brouillon' }}</td>
-        <td class="droite">
-          <button class="lien" (click)="ouvrir(c.enregistrementId, c)">Modifier</button>
-          <button class="lien" (click)="supprimer(c)">Supprimer</button>
-        </td>
-      </tr>
-    } @empty {
-      <tr><td colspan="6" class="discret">Aucune correction.</td></tr>
+    @if (ouvert(); as e) {
+      <article class="bloc" #copie>
+        <header>
+          <p class="discret">{{ origine(e) }}, apprenant n° {{ e.utilisateurId }}, le {{ e.dateCreation | date: "d MMMM 'à' HH:mm" }}</p>
+          <h2>{{ (sujet(e.sujetId)?.intitule ?? 'Sujet ' + e.sujetId) | insecable }}</h2>
+          @if (rapport(); as r) {
+            <ul class="mesures">
+              <li><strong>{{ r.niveauEstimeCECRL }}</strong> niveau entendu</li>
+              <li><strong>{{ e.dureeSecondes | minutes }}</strong> de parole</li>
+              <li><strong>{{ r.transcription.debitMotsParMinute }}</strong> mots par minute</li>
+              <li><strong>{{ r.transcription.nbPauses }}</strong> {{ r.transcription.nbPauses > 1 ? 'pauses' : 'pause' }}</li>
+            </ul>
+          }
+        </header>
+
+        @if (notes(); as n) {
+          <form #f="ngForm">
+            <p class="legende"><span></span> Note proposée par l'analyse</p>
+            <div class="reglages">
+              @for (c of criteres; track c.cle) {
+                <label>
+                  <span class="nom">{{ c.nom }}</span>
+                  <span class="curseur">
+                    @if (suggestions(); as s) { <i [style.left]="'calc(.7rem + (100% - 1.4rem) * ' + s[c.cle] / 20 + ')'"></i> }
+                    <input type="range" min="0" max="20" step="0.5" [name]="c.cle" [ngModel]="n[c.cle]" (ngModelChange)="noter(c.cle, $event)" [style.--part]="n[c.cle] * 5 + '%'">
+                  </span>
+                  <output>{{ n[c.cle] | number: '1.0-1' }}</output>
+                </label>
+              }
+            </div>
+
+            <label class="champ">Commentaire pour l'apprenant
+              <textarea name="commentaire" rows="4" required maxlength="2000" [(ngModel)]="commentaire" placeholder="Ce qui est réussi, puis ce qu'il faut travailler"></textarea>
+            </label>
+
+            <div class="fin">
+              <p class="globale"><strong>{{ globale() | number: '1.0-2' }}</strong>/20 <span class="discret">note de cette réponse</span></p>
+              <div class="actions">
+                @if (correction(); as c) { <button type="button" class="lien danger" (click)="supprimer(c)">Supprimer</button> }
+                <button type="button" class="second" [disabled]="f.invalid" (click)="sauver('BROUILLON')">Garder en brouillon</button>
+                <button type="button" [disabled]="f.invalid" (click)="sauver('VALIDEE')">Valider la correction</button>
+              </div>
+            </div>
+          </form>
+        }
+      </article>
+    } @else {
+      <article class="repos">
+        <h2>Aucune copie ouverte</h2>
+        <p>Choisissez un enregistrement dans la liste pour voir son analyse et le noter.</p>
+      </article>
     }
-  </tbody>
-</table>
+  </div>
+</div>
