@@ -34,6 +34,7 @@ jobs:
       contents: read
       packages: write           # droit de publier une image
     strategy:
+      fail-fast: false          # une image en erreur n'arrete pas les autres
       matrix:
         include:
           - { image: feedback-service, dossier: Backend/feedback-service }
@@ -48,4 +49,4 @@ jobs:
       - name: Se connecter a ghcr.io
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
       - name: Publier l'image
-        run: docker push "$IMAGE"
+        run: docker push "$IMAGE" || docker push "$IMAGE"   # deuxieme essai si l'envoi est coupe

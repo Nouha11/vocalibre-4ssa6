@@ -187,7 +187,7 @@ Comptes de démonstration, mot de passe `vocalibre` :
 Ces mots de passe et secrets ne servent qu'à la démonstration en local.
 
 ## 7. Gestion de projet et Git
-- Kanban : GitHub Projects — *lien à ajouter par le responsable de la gestion de projet dès sa création (voir §9/§10 du dossier technique)*
+- Kanban : [GitHub Projects](https://github.com/users/Nouha11/projects/4)
 - Branches : `main` et une branche `feature/<service>` par microservice, fusionnée par Pull Request.
 - Commits : Conventional Commits (`feat`, `fix`, `docs`, `chore`), chacun depuis son propre compte.
 - CI/CD (GitHub Actions, onglet *Actions*) : `ci-cd.yml` teste `feedback-service` et la Gateway, puis construit et publie leurs images et celle du front ; `certification.yml` vérifie `certification-service`.
