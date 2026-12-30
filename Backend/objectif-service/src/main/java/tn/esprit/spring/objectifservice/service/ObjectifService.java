@@ -26,18 +26,23 @@ public class ObjectifService {
     private final ObjectifRepository repository;
     private final CertificationClient certificationClient;
     private final ContentClient contentClient;
+    private final AccesObjectif acces;
 
-    /** Liste des objectifs, filtres facultatifs apprenantId et certification. */
+    /** Liste des objectifs, filtres facultatifs. Un apprenant ne recoit que les siens. */
     public List<ObjectifCertification> lister(String apprenantId, Certification certification) {
+        String proprietaire = acces.filtrer(apprenantId);
         return repository.findAll().stream()
-                .filter(o -> apprenantId == null || o.getApprenantId().equals(apprenantId))
+                .filter(o -> proprietaire == null || o.getApprenantId().equals(proprietaire))
                 .filter(o -> certification == null || o.getCertification() == certification)
                 .toList();
     }
 
+    /** 404 si l'objectif n'existe pas, 403 s'il appartient a un autre apprenant. */
     public ObjectifCertification trouver(Long id) {
-        return repository.findById(id)
+        ObjectifCertification objectif = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Objectif " + id + " introuvable"));
+        acces.verifier(objectif.getApprenantId());
+        return objectif;
     }
 
     /** Un objectif enrichi avec sa regle et son parcours (2 appels Feign). */
@@ -49,7 +54,7 @@ public class ObjectifService {
     }
 
     /**
-     * Creation d'un objectif. Regles :
+     * Creation d'un objectif (un apprenant ne peut le creer que pour lui-meme, sinon 403). Regles :
      * 1. la langue doit etre celle de la certification (DELF/DALF/TCF : FR ; CAMBRIDGE/IELTS/TOEFL : EN), sinon 400 ;
      * 2. la date d'examen doit etre dans le futur, sinon 400 ;
      * 3. une regle de validation doit exister pour le niveau vise (appel CertificationClient), sinon 404 ;
@@ -58,6 +63,8 @@ public class ObjectifService {
      */
     @Transactional
     public ObjectifCertification creer(ObjectifRequest req) {
+        acces.verifier(req.apprenantId());
+
         // Regle 1
         if (req.certification().getLangue() != req.langue()) {
             throw new BadRequestException("La certification " + req.certification()
