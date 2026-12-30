@@ -1,0 +1,17 @@
+/* La meme mise en page que l'attestation PDF : le texte a gauche, le niveau dans la bande bleue */
+.attestation { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; overflow: hidden; border-radius: 16px; background: var(--papier); }
+.attestation > div:first-child { padding: clamp(1.5rem, 4vw, 2.5rem); }
+.attestation p { margin: .7rem 0 1.4rem; color: var(--gris); }
+.cachet { display: grid; align-content: center; justify-items: center; border-left: 6px solid var(--voix); background: var(--nuit); color: #fff; }
+.cachet strong { font: 800 5rem/1 var(--titre); letter-spacing: -.02em; }
+section h2 { margin-bottom: .75rem; }
+.attestation h2 { margin: 0; }
+tbody th { white-space: nowrap; }
+tbody th span { font-weight: 400; }
+.finale { font: 700 1.5rem/1 var(--titre); }
+.liens a { margin-right: 1rem; white-space: nowrap; }
+@media (max-width: 620px) {
+  .attestation { grid-template-columns: minmax(0, 1fr); }
+  .cachet { grid-auto-flow: column; justify-content: center; align-items: baseline; gap: .75rem; padding: 1rem; border: 0; border-top: 6px solid var(--voix); }
+  .cachet strong { font-size: 3rem; }
+}

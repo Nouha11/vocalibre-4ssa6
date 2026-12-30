@@ -1,0 +1,60 @@
+<section class="scene">
+  <div class="dedans">
+    <h1>L'oral s'apprend en&nbsp;parlant.</h1>
+    <p class="chapeau">
+      Entraînez-vous aux épreuves orales du B1 au C2, en français et en anglais.
+      Vous parlez, l'analyse vous répond, un formateur fixe votre note.
+    </p>
+    <div class="actions">
+      <button class="voix" (click)="auth.connecter()">Commencer à m'entraîner</button>
+      <button class="clair" (click)="essayer()">{{ essai() === 'oui' ? 'Couper le micro' : 'Essayer ma voix' }}</button>
+    </div>
+    <p class="retour" aria-live="polite">
+      @switch (essai()) {
+        @case ('oui') { Dites une phrase et regardez la ligne. Rien n'est enregistré. }
+        @case ('refuse') { Le micro n'est pas accessible. Autorisez-le dans votre navigateur pour essayer. }
+      }
+    </p>
+  </div>
+  <app-onde [niveau]="essai() === 'oui' ? micro.niveau : null" />
+</section>
+
+<div class="page">
+  <section class="etapes">
+    <h2>De votre voix à votre attestation</h2>
+    <svg viewBox="0 0 1060 90" aria-hidden="true">
+      <path [attr.d]="ligne" />
+      <circle cx="1022" cy="45" r="36" /><text x="1022" y="53">B2</text>
+    </svg>
+    <ol>
+      <li><h3>Vous parlez</h3><p>Un sujet, un temps de préparation, un temps de parole&nbsp;: les conditions de l'examen.</p></li>
+      <li><h3>L'analyse vous répond</h3><p>Prononciation, fluidité, intonation, lexique, grammaire, cohérence&nbsp;: six notes et un conseil.</p></li>
+      <li><h3>Un formateur corrige</h3><p>Il ajuste chaque note et vous écrit un commentaire. C'est lui qui fixe la note finale.</p></li>
+      <li><h3>Votre niveau est attesté</h3><p>Une attestation PDF avec un QR code, que tout le monde peut vérifier.</p></li>
+    </ol>
+  </section>
+
+  <section class="exemple">
+    <div>
+      <h2>Voici un sujet de niveau B2</h2>
+      <p class="discret">10 minutes pour préparer, 5 minutes pour parler. Par quoi commenceriez-vous&nbsp;?</p>
+    </div>
+    <blockquote>Le télétravail <span>améliore-t-il</span> la qualité de vie&nbsp;? Donnez votre point de vue.</blockquote>
+  </section>
+
+  <section class="examens">
+    <h2>Les examens préparés</h2>
+    <dl>
+      <div><dt>Français</dt><dd>DELF, DALF, TCF</dd></div>
+      <div><dt>Anglais</dt><dd>Cambridge, IELTS, TOEFL</dd></div>
+    </dl>
+  </section>
+
+  <section id="verifier">
+    <app-verifier [integre]="true" />
+  </section>
+</div>
+
+<footer>
+  <p>Vocalibre, projet étudiant de la classe 4 SSA 6, ESPRIT, 2026-2027.</p>
+</footer>

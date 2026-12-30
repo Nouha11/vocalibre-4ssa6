@@ -1,0 +1,5 @@
+.deux { gap: 2rem 3.5rem; }
+.lignes > li:first-child { padding-top: 0; }
+.lignes h2 { margin-bottom: .4rem; font-size: 2rem; }
+.suite { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; align-items: center; }
+.bloc h2 { margin: 0; }

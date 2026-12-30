@@ -1,5 +1,10 @@
 package tn.esprit.spring.recordingservice.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +16,11 @@ import tn.esprit.spring.recordingservice.service.EnregistrementService;
 import java.util.List;
 
 @RestController
+@Tag(name = "Enregistrements", description = "Enregistrements audio des apprenants")
+@ApiResponses({
+        @ApiResponse(responseCode = "401", description = "Jeton absent ou expire", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Role insuffisant", content = @Content)
+})
 @RequestMapping("/api/enregistrements")
 @RequiredArgsConstructor
 public class EnregistrementController {
@@ -18,6 +28,11 @@ public class EnregistrementController {
     private final EnregistrementService enregistrementService;
 
     // 1. Ajouter un enregistrement
+    @Operation(summary = "Ajouter un enregistrement")
+    @ApiResponse(responseCode = "201", description = "Enregistrement cree")
+    @ApiResponse(responseCode = "400", description = "sujetId manquant", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Sujet introuvable dans content-service", content = @Content)
+    @ApiResponse(responseCode = "503", description = "content-service indisponible", content = @Content)
     @PostMapping
     public ResponseEntity<Enregistrement> ajouter(
             @RequestBody Enregistrement enregistrement) {
@@ -30,6 +45,8 @@ public class EnregistrementController {
     }
 
     // 2. Récupérer tous les enregistrements
+    @Operation(summary = "Récupérer tous les enregistrements")
+    @ApiResponse(responseCode = "200", description = "Liste des enregistrements")
     @GetMapping
     public ResponseEntity<List<Enregistrement>> recupererTous() {
 
@@ -39,6 +56,9 @@ public class EnregistrementController {
     }
 
     // 3. Récupérer un enregistrement par son ID
+    @Operation(summary = "Récupérer un enregistrement par son ID")
+    @ApiResponse(responseCode = "200", description = "Enregistrement trouve")
+    @ApiResponse(responseCode = "404", description = "Enregistrement introuvable", content = @Content)
     @GetMapping("/{id}")
     public ResponseEntity<Enregistrement> recupererParId(
             @PathVariable Long id) {
@@ -49,6 +69,8 @@ public class EnregistrementController {
     }
 
     // 4. Récupérer les enregistrements d'un utilisateur
+    @Operation(summary = "Récupérer les enregistrements d'un utilisateur")
+    @ApiResponse(responseCode = "200", description = "Enregistrements de l'utilisateur")
     @GetMapping("/utilisateur/{utilisateurId}")
     public ResponseEntity<List<Enregistrement>> recupererParUtilisateur(
             @PathVariable Long utilisateurId) {
@@ -59,6 +81,8 @@ public class EnregistrementController {
     }
 
     // 5. Récupérer les enregistrements d'un utilisateur pour un sujet
+    @Operation(summary = "Récupérer les enregistrements d'un utilisateur pour un sujet")
+    @ApiResponse(responseCode = "200", description = "Enregistrements de l'utilisateur pour ce sujet")
     @GetMapping("/utilisateur/{utilisateurId}/sujet/{sujetId}")
     public ResponseEntity<List<Enregistrement>> recupererParUtilisateurEtSujet(
             @PathVariable Long utilisateurId,
@@ -69,5 +93,26 @@ public class EnregistrementController {
                         utilisateurId, sujetId
                 )
         );
+    }
+
+    // 6. Modifier le nom du fichier ou la duree (champs absents : inchanges)
+    @Operation(summary = "Modifier le nom du fichier ou la duree (champs absents : inchanges)")
+    @ApiResponse(responseCode = "200", description = "Enregistrement modifie")
+    @ApiResponse(responseCode = "400", description = "Duree invalide", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Enregistrement introuvable", content = @Content)
+    @PutMapping("/{id}")
+    public ResponseEntity<Enregistrement> modifier(
+            @PathVariable Long id, @RequestBody Enregistrement modification) {
+        return ResponseEntity.ok(enregistrementService.modifier(id, modification));
+    }
+
+    // 7. Supprimer un enregistrement et son consentement
+    @Operation(summary = "Supprimer un enregistrement et son consentement")
+    @ApiResponse(responseCode = "204", description = "Enregistrement et consentement supprimes")
+    @ApiResponse(responseCode = "404", description = "Enregistrement introuvable", content = @Content)
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        enregistrementService.supprimer(id);
+        return ResponseEntity.noContent().build();
     }
 }

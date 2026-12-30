@@ -1,22 +1,25 @@
 <header class="entete">
-  <a class="marque" routerLink="/sujets">Vocalibre</a>
-  <nav>
-    <a routerLink="/sujets" routerLinkActive="actif">Sujets</a>
-    @if (auth.aRole('APPRENANT')) {
-      <a routerLink="/epreuve" routerLinkActive="actif">Épreuve blanche</a>
-      <a routerLink="/resultats" routerLinkActive="actif">Mes résultats</a>
-    }
-    @if (auth.aRole('FORMATEUR', 'ADMIN')) {
-      <a routerLink="/corrections" routerLinkActive="actif">Corrections</a>
-    }
-    @if (auth.aRole('ADMIN')) {
-      <a routerLink="/administration" routerLinkActive="actif">Administration</a>
-    }
-  </nav>
-  <div class="compte">
-    <span>{{ auth.nom }}</span>
-    <button class="lien" (click)="auth.deconnecter()">Déconnexion</button>
-  </div>
+  <a class="marque" routerLink="/">
+    <svg viewBox="0 0 36 24" aria-hidden="true"><path d="M2 17c3 0 3.5-5 6.5-5s3 6 6 6 3.5-15 7-15 3 8.5 12.5 6"/></svg>
+    Vocalibre
+  </a>
+
+  @if (auth.connecte) {
+    <nav aria-label="Menu principal">
+      @for (page of menu; track page.lien) {
+        <a [routerLink]="page.lien" routerLinkActive="actif" ariaCurrentWhenActive="page">{{ page.nom }}</a>
+      }
+    </nav>
+    <div class="compte">
+      <span>{{ auth.nom }}</span>
+      <button class="lien" (click)="auth.deconnecter()">Se déconnecter</button>
+    </div>
+  } @else {
+    <div class="compte">
+      <a routerLink="/verifier">Vérifier une attestation</a>
+      <button class="court" (click)="auth.connecter()">Se connecter</button>
+    </div>
+  }
 </header>
 
 <main>

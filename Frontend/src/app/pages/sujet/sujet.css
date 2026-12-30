@@ -1,0 +1,11 @@
+.retour { margin-bottom: 1.5rem; }
+.deux { gap: 2rem 3.5rem; }
+.infos { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; color: var(--gris); }
+h1 { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.9rem); line-height: 1.08; }
+.document { margin-top: 1.4rem; padding: 1rem 1.25rem; border-radius: var(--rond); background: var(--voix-pale); }
+h2 { margin: 2.25rem 0 .9rem; font-size: 1.3rem; }
+.bloc h2 { margin-top: 0; }
+.relances li { padding: .7rem 0; border-top: 1px solid var(--trait); font-size: 1.1rem; }
+dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 2rem 0 0; }
+dt { color: var(--gris); }
+dd { margin: 0; font-weight: 600; }

@@ -1,0 +1,23 @@
+<div [class.page]="!integre()" [class.etroite]="!integre()">
+  <div class="controle">
+    <div>
+      @if (integre()) { <h2>Vérifier une attestation</h2> } @else { <h1>Vérifier une attestation</h1> }
+      <p class="discret">Employeur, école, jury&nbsp;: scannez le QR code du document, ou saisissez le code transmis par son titulaire.</p>
+    </div>
+    <form (ngSubmit)="verifier()">
+      <label class="champ" for="code">Code de vérification</label>
+      <div class="ligne">
+        <input id="code" name="code" required autocomplete="off" spellcheck="false" [(ngModel)]="code">
+        <button [disabled]="!code.trim()">Vérifier</button>
+      </div>
+      <div aria-live="polite">
+        @if (resultat(); as r) {
+          <div class="reponse" [class.mauvais]="r.ton === 'mauvais'">
+            <h3>{{ r.titre }}</h3>
+            <p>{{ r.detail }}</p>
+          </div>
+        }
+      </div>
+    </form>
+  </div>
+</div>

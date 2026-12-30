@@ -1,6 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { from, switchMap } from 'rxjs';
 import Keycloak from 'keycloak-js';
@@ -10,14 +9,28 @@ import { GATEWAY, KEYCLOAK } from './config';
 export class Auth {
   private keycloak = new Keycloak(KEYCLOAK);
 
-  // Au demarrage : si l'utilisateur n'est pas connecte, Keycloak affiche sa page de connexion.
+  // Au demarrage : Keycloak dit si l'utilisateur est deja connecte (check-sso).
+  // S'il ne l'est pas, il voit la page publique.
   async demarrer(): Promise<void> {
     await this.keycloak.init({
-      onLoad: 'login-required',
-      locale: 'fr',
+      onLoad: 'check-sso',
+      silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
       pkceMethod: 'S256',
       checkLoginIframe: false,
     });
+  }
+
+  get connecte(): boolean {
+    return this.keycloak.authenticated ?? false;
+  }
+
+  // Ouvre la page de connexion de Keycloak, puis revient a la page demandee
+  connecter(retour = '/'): Promise<void> {
+    return this.keycloak.login({ locale: 'fr', redirectUri: window.location.origin + retour });
+  }
+
+  deconnecter(): void {
+    this.keycloak.logout({ redirectUri: window.location.origin });
   }
 
   // Jeton a envoyer a la Gateway, renouvele s'il expire dans moins de 30 secondes.
@@ -25,7 +38,7 @@ export class Auth {
     try {
       await this.keycloak.updateToken(30);
     } catch {
-      await this.keycloak.login();
+      await this.connecter(window.location.pathname);
     }
     return this.keycloak.token ?? '';
   }
@@ -39,6 +52,10 @@ export class Auth {
     return this.keycloak.tokenParsed?.['name'] ?? '';
   }
 
+  get prenom(): string {
+    return this.keycloak.tokenParsed?.['given_name'] ?? this.nom;
+  }
+
   // Numero de l'utilisateur dans recording-service (attribut Keycloak)
   get utilisateurId(): number {
     return Number(this.keycloak.tokenParsed?.['utilisateurId'] ?? 0);
@@ -49,21 +66,32 @@ export class Auth {
     return roles.some((r) => siens.includes(r));
   }
 
-  deconnecter(): void {
-    this.keycloak.logout({ redirectUri: window.location.origin });
+  // Premiere page de chacun apres la connexion
+  get accueil(): string {
+    if (this.aRole('ADMIN')) return '/administration';
+    if (this.aRole('FORMATEUR')) return '/corrections';
+    return '/accueil';
   }
 }
 
 // Ajoute "Authorization: Bearer <jeton>" a chaque appel vers la Gateway.
 export const jetonInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith(GATEWAY)) {
+  const auth = inject(Auth);
+  if (!req.url.startsWith(GATEWAY) || !auth.connecte) {
     return next(req);
   }
-  return from(inject(Auth).jeton()).pipe(
+  return from(auth.jeton()).pipe(
     switchMap((jeton) => next(req.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } }))),
   );
 };
 
-// Masque une page a ceux qui n'ont pas le role (la vraie protection reste dans la Gateway).
-export const roleGuard = (...roles: string[]): CanActivateFn => () =>
-  inject(Auth).aRole(...roles) || inject(Router).createUrlTree(['/sujets']);
+// Ouvre une page seulement aux bons roles (la vraie protection reste dans la Gateway).
+export const roleGuard = (...roles: string[]): CanActivateFn => async (_route, etat) => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  if (!auth.connecte) {
+    await auth.connecter(etat.url);
+    return false;
+  }
+  return !roles.length || auth.aRole(...roles) || router.createUrlTree([auth.accueil]);
+};

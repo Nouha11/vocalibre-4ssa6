@@ -1,39 +1,85 @@
-<div class="titre">
-  <h1>Administration</h1>
-  <button class="lien" (click)="charger()">Actualiser</button>
+<div class="page">
+  <div class="tete">
+    <h1>Administration</h1>
+    <button class="second court" (click)="charger()">Actualiser</button>
+  </div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+  @if (message()) { <p class="avis" role="status">{{ message() }}</p> }
+
+  <dl class="indicateurs">
+    <div><dt>Épreuves passées</dt><dd>{{ sessions().length }}</dd></div>
+    <div><dt>Notes validées</dt><dd>{{ validees().length }}</dd></div>
+    <div><dt>Note finale moyenne</dt><dd>{{ noteMoyenne() === null ? 'Aucune' : (noteMoyenne() | number: '1.0-1') }}</dd></div>
+    <div><dt>Réponses à corriger</dt><dd>{{ enAttente() }}</dd></div>
+  </dl>
+
+  <section class="services">
+    <h2>{{ enPanne() ? (enPanne() > 1 ? enPanne() + ' services ne répondent pas' : 'Un service ne répond pas') : 'Les services répondent' }}</h2>
+    <p>Chaque microservice est appelé à travers la Gateway, avec votre jeton.</p>
+    <ul>
+      @for (s of services(); track s.nom) {
+        <li [class.panne]="s.etat === 'panne'" [class.test]="s.etat === 'test'">
+          <strong>{{ s.nom }}</strong>
+          <span>{{ s.role }}</span>
+          <em>{{ s.etat === 'ok' ? s.delai + ' ms' : s.etat === 'panne' ? 'Ne répond pas' : 'Appel en cours' }}</em>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>Règles de certification</h2>
+    <p class="discret">Ce qu'il faut réussir pour qu'un niveau soit validé.</p>
+    <ul class="regles">
+      @for (r of regles(); track r.id) {
+        <li>
+          <h3>{{ r.niveau }} <small>{{ noms[r.niveau] }}</small></h3>
+          <label class="champ">Note minimale sur 20
+            <input type="number" min="0" max="20" step="0.5" [(ngModel)]="r.noteMinimale">
+          </label>
+          <label class="champ">Épreuves à réussir
+            <input type="number" min="1" [(ngModel)]="r.nbSessionsMin">
+          </label>
+          <button class="second court" (click)="enregistrer(r)">Enregistrer</button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <div class="deux bas">
+    <section>
+      <h2>Révoquer une attestation</h2>
+      <form (ngSubmit)="chercher()">
+        <label class="champ" for="apprenant">Identifiant de l'apprenant</label>
+        <div class="ligne">
+          <input id="apprenant" name="apprenant" required list="apprenants" autocomplete="off" [(ngModel)]="apprenant">
+          <datalist id="apprenants">@for (a of apprenants(); track a) { <option [value]="a"></option> }</datalist>
+          <button [disabled]="!apprenant.trim()">Chercher</button>
+        </div>
+      </form>
+      @if (cherche()) {
+        <ul class="lignes">
+          @for (a of attestations(); track a.id) {
+            <li>
+              <div><strong>{{ a.numero }}</strong><p class="discret">{{ langues[a.langue] }} {{ a.niveauAtteint }}, le {{ a.dateEmission | date: 'd MMMM y' }}</p></div>
+              @if (a.statut === 'EMISE') { <button class="lien danger" (click)="revoquer(a)">Révoquer</button> }
+              @else { <span class="etat mauvais">{{ statut(a.statut) }}</span> }
+            </li>
+          } @empty { <li class="vide">Aucune attestation pour {{ cherche() }}.</li> }
+        </ul>
+      }
+    </section>
+
+    <section>
+      <h2>Derniers messages RabbitMQ</h2>
+      <ul class="lignes messages">
+        @for (e of evenements(); track e.id) {
+          <li>
+            <div><code>{{ e.typeEvenement }}</code><p class="discret">Enregistrement {{ e.aggregateId }}, {{ e.dateCreation | date: 'HH:mm:ss' }}</p></div>
+            <span class="etat" [class.bon]="e.statut === 'PUBLISHED'" [class.attente]="e.statut !== 'PUBLISHED'">{{ e.statut === 'PUBLISHED' ? 'Envoyé' : 'En attente' }}</span>
+          </li>
+        } @empty { <li class="vide">Aucun message pour le moment.</li> }
+      </ul>
+    </section>
+  </div>
 </div>
-
-@if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-@if (message()) { <p class="succes" role="status">{{ message() }}</p> }
-
-<h2>Règles de certification</h2>
-<table>
-  <thead><tr><th>Niveau</th><th>Note minimale</th><th>Épreuves à réussir</th><th></th></tr></thead>
-  <tbody>
-    @for (r of regles(); track r.id) {
-      <tr>
-        <td>{{ r.niveau }}</td>
-        <td><input type="number" min="0" max="20" step="0.5" [(ngModel)]="r.noteMinimale" [attr.aria-label]="'Note minimale ' + r.niveau"></td>
-        <td><input type="number" min="1" [(ngModel)]="r.nbSessionsMin" [attr.aria-label]="'Épreuves à réussir ' + r.niveau"></td>
-        <td class="droite"><button class="petit" (click)="enregistrer(r)">Enregistrer</button></td>
-      </tr>
-    }
-  </tbody>
-</table>
-
-<h2>Derniers messages envoyés à RabbitMQ</h2>
-<table>
-  <thead><tr><th>Événement</th><th>Enregistrement</th><th>Créé</th><th>Publié</th><th>Statut</th></tr></thead>
-  <tbody>
-    @for (e of evenements(); track e.id) {
-      <tr>
-        <td><code>{{ e.typeEvenement }}</code></td><td>{{ e.aggregateId }}</td>
-        <td>{{ e.dateCreation | date: 'd MMM, HH:mm:ss' }}</td>
-        <td>{{ e.datePublication ? (e.datePublication | date: 'HH:mm:ss') : '–' }}</td>
-        <td>{{ e.statut === 'PUBLISHED' ? 'Envoyé' : 'En attente' }}</td>
-      </tr>
-    } @empty {
-      <tr><td colspan="5" class="discret">Aucun message.</td></tr>
-    }
-  </tbody>
-</table>

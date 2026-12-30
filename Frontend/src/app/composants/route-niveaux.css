@@ -1,0 +1,17 @@
+:host { position: relative; display: block; height: clamp(13rem, 24vw, 17rem); }
+svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+path { fill: none; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fond { stroke: rgb(255 255 255 / .32); }
+.parcouru { stroke: var(--voix); stroke-width: 5; }
+li { position: absolute; display: grid; justify-items: center; width: 6rem; margin: -.65rem 0 0 -3rem; line-height: 1.2; text-align: center; }
+.point { width: 1.3rem; height: 1.3rem; border: 4px solid var(--vert); border-radius: 50%; background: #a8cfcb; }
+strong { margin-top: .3rem; font: 700 1.35rem/1.1 var(--titre); }
+small { font-size: .94rem; white-space: nowrap; }
+.atteint .point { background: var(--voix); }
+.actuel .point { width: 1.8rem; height: 1.8rem; margin-top: -.25rem; box-shadow: 0 0 0 4px var(--voix); }
+.cible .point { background: #fff; box-shadow: 0 0 0 4px #fff; }
+.cible.atteint .point { background: var(--voix); }
+@media (max-width: 560px) {
+  li { width: 5rem; margin-left: -2.5rem; }
+  strong { font-size: 1.15rem; }
+}

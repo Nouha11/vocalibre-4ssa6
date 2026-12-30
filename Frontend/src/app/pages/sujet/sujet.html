@@ -1,0 +1,42 @@
+<div class="page">
+  <p class="retour"><a routerLink="/sujets">Tous les sujets</a></p>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  @if (sujet(); as s) {
+    <div class="deux">
+      <article [attr.lang]="s.langue.toLowerCase()">
+        <p class="infos"><span class="pastille">{{ s.niveau }}</span> {{ langues[s.langue] }}, {{ taches[s.typeTache].toLowerCase() }}</p>
+        <h1>{{ s.intitule | insecable }}</h1>
+        @if (s.documentDeclencheur) { <p class="document">{{ s.documentDeclencheur }}</p> }
+
+        @if (s.relances.length) {
+          <h2>Questions possibles après votre réponse</h2>
+          <ul class="relances">
+            @for (r of s.relances; track $index) { <li>{{ r }}</li> }
+          </ul>
+        }
+
+        <dl>
+          <div><dt>Préparation</dt><dd>{{ s.dureePreparationSec ? (s.dureePreparationSec | minutes) : 'Aucune' }}</dd></div>
+          <div><dt>Parole</dt><dd>{{ s.dureeParoleSec | minutes }}</dd></div>
+          @if (competences()) { <div><dt>Critères travaillés</dt><dd>{{ competences() }}</dd></div> }
+        </dl>
+      </article>
+
+      @if (auth.aRole('APPRENANT')) {
+        <div class="pile">
+          <app-studio [duree]="s.dureeParoleSec" [occupe]="envoi()" bouton="Envoyer et voir l'analyse" (envoyer)="envoyer($event)" />
+          <p class="discret petit">Cet entraînement ne compte pas pour votre niveau. Pour une note validée par un formateur, <a routerLink="/epreuve">passez une épreuve blanche</a>.</p>
+        </div>
+      } @else {
+        <div class="bloc">
+          <h2>Gérer ce sujet</h2>
+          <div class="actions">
+            <a class="bouton" [routerLink]="['/sujets', s.id, 'modifier']">Modifier</a>
+            <button class="lien danger" (click)="supprimer()">Supprimer</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

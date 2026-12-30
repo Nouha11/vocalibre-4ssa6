@@ -1,0 +1,60 @@
+<div class="page etroite">
+  <div class="tete">
+    <div>
+      <h1>{{ titre() }}</h1>
+      <p>Il sera proposé à l'entraînement et tiré au sort dans les épreuves blanches de ce niveau.</p>
+    </div>
+  </div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  <form class="bloc" #f="ngForm" (ngSubmit)="enregistrer()">
+    <label class="champ">Consigne donnée à l'apprenant
+      <textarea name="intitule" rows="3" required maxlength="300" [(ngModel)]="sujet.intitule"></textarea>
+    </label>
+    <div class="cote">
+      <fieldset>
+        <legend>Langue</legend>
+        <div class="choix">
+          <label><input type="radio" name="langue" value="FR" [(ngModel)]="sujet.langue">Français</label>
+          <label><input type="radio" name="langue" value="EN" [(ngModel)]="sujet.langue">Anglais</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Niveau</legend>
+        <div class="choix">
+          @for (n of niveaux; track n) { <label><input type="radio" name="niveau" [value]="n" [(ngModel)]="sujet.niveau">{{ n }}</label> }
+        </div>
+      </fieldset>
+    </div>
+    <div class="cote">
+      <label class="champ">Type d'épreuve
+        <select name="tache" [(ngModel)]="sujet.typeTache">
+          @for (t of taches; track t.code) { <option [value]="t.code">{{ t.nom }}</option> }
+        </select>
+      </label>
+      <label class="champ">Thème <input name="theme" maxlength="100" [(ngModel)]="sujet.theme"></label>
+    </div>
+    <label class="champ">Document de départ <small>Facultatif&nbsp;: un texte court, une photo à décrire, un jeu de rôle.</small>
+      <textarea name="document" rows="2" maxlength="2000" [(ngModel)]="sujet.documentDeclencheur"></textarea>
+    </label>
+    <label class="champ">Questions de l'examinateur <small>Une par ligne. Dans l'épreuve blanche, l'apprenant répond à chacune.</small>
+      <textarea name="relances" rows="3" required [(ngModel)]="relances"></textarea>
+    </label>
+    <div class="cote">
+      <label class="champ">Préparation, en minutes <input type="number" name="preparation" min="0" max="60" step="0.5" required [(ngModel)]="preparation"></label>
+      <label class="champ">Parole, en minutes <input type="number" name="parole" min="0.5" max="30" step="0.5" required [(ngModel)]="parole"></label>
+    </div>
+    <fieldset>
+      <legend>Critères travaillés</legend>
+      <div class="cases">
+        @for (c of criteres; track c.cle) {
+          <label><input type="checkbox" [name]="c.cle" [(ngModel)]="competences[c.cle.toUpperCase()]">{{ c.nom }}</label>
+        }
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button [disabled]="f.invalid || envoi()">Enregistrer le sujet</button>
+      <a routerLink="/sujets">Annuler</a>
+    </div>
+  </form>
+</div>

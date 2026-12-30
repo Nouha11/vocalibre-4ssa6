@@ -1,0 +1,52 @@
+/* Les couleurs de l'application : vert, bleu nuit et la ligne doree de la voix */
+@font-face { font-family: Titre; font-weight: 200 800; src: url(../fonts/titre.woff2) format('woff2'); }
+@font-face { font-family: Texte; font-weight: 100 900; src: url(../fonts/texte.woff2) format('woff2'); }
+
+.login-pf, .login-pf body {
+  background: #006f69 url(../img/ligne.svg) no-repeat center bottom 4vh / 100% 26vh;
+}
+body, .pf-v5-c-login {
+  --pf-v5-global--FontFamily--text: Texte, 'Segoe UI', system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: Titre, 'Segoe UI', system-ui, sans-serif;
+  --pf-v5-global--primary-color--100: #006f69;
+  --pf-v5-global--primary-color--200: #00534f;
+  --pf-v5-global--link--Color: #006f69;
+  --pf-v5-global--link--Color--hover: #00534f;
+  --pf-v5-global--active-color--100: #006f69;
+}
+
+.pf-v5-c-login__container {
+  display: block;
+  width: min(27rem, 100% - 2rem);
+  margin: 0 auto;
+  padding: 10vh 0 2rem;
+}
+.pf-v5-c-login__header { padding: 0 0 1.75rem; }
+#kc-header-wrapper {
+  font-family: Titre, 'Segoe UI', sans-serif;
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1;
+  color: #fff;
+  text-transform: none;
+}
+
+.pf-v5-c-login__main { border-top: 0; border-radius: 12px; box-shadow: none; margin: 0; }
+.pf-v5-c-login__main-header { border-top: 0; padding: 2rem 2rem 1rem; }
+.pf-v5-c-login__main-body { padding: 0 2rem 2rem; }
+#kc-page-title { font-family: Titre, 'Segoe UI', sans-serif; font-size: 1.6rem; font-weight: 700; color: #122b45; }
+.pf-v5-c-form__label-text { font-size: 1rem; font-weight: 600; color: #122b45; }
+
+.pf-v5-c-form-control { --pf-v5-c-form-control--before--BorderBottomColor: #9db0be; }
+.pf-v5-c-form-control > input { min-height: 2.75rem; }
+.pf-v5-c-button.pf-m-primary { min-height: 2.9rem; border-radius: 8px; font-size: 1rem; font-weight: 600; }
+.pf-v5-c-button.pf-m-primary::after { border-radius: 8px; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #f4b73f; outline-offset: 2px; }
+div.pf-v5-c-login__main-header { grid-template-columns: 1fr auto; column-gap: 1rem; }
+.pf-v5-c-login__main-header-utilities { margin: 0; }
+@media (max-width: 480px) {
+  #kc-page-title { font-size: 1.4rem; white-space: nowrap; }
+  .pf-v5-c-login__main-header { padding: 1.5rem 1.25rem 1rem; }
+  .pf-v5-c-login__main-body { padding: 0 1.25rem 1.5rem; }
+}

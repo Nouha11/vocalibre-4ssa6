@@ -1,44 +1,69 @@
-<h1>Sujets d'oral</h1>
-
-@if (recommandations().length) {
-  <section class="encart">
-    <h2>À travailler en priorité</h2>
-    <ul>
-      @for (r of recommandations(); track $index) {
-        <li>{{ r.sujet.intitule }} <span class="discret">({{ r.erreurCiblee.toLowerCase() }} : {{ r.occurrences }} erreurs)</span></li>
-      }
-    </ul>
-  </section>
-}
-
-<div class="filtres">
-  <label>Langue
-    <select [ngModel]="langue()" (ngModelChange)="langue.set($event)">
-      <option value="">Toutes</option>
-      <option value="FR">Français</option>
-      <option value="EN">Anglais</option>
-    </select>
-  </label>
-  <label>Niveau
-    <select [ngModel]="niveau()" (ngModelChange)="niveau.set($event)">
-      <option value="">Tous</option>
-      @for (n of niveaux; track n) { <option [value]="n">{{ n }}</option> }
-    </select>
-  </label>
-</div>
-
-@if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
-
-<table>
-  <thead><tr><th>Sujet</th><th>Thème</th><th>Langue</th><th>Niveau</th><th>Parole</th></tr></thead>
-  <tbody>
-    @for (s of visibles(); track s.id) {
-      <tr>
-        <td>{{ s.intitule }}</td><td>{{ s.theme }}</td><td>{{ s.langue }}</td><td>{{ s.niveau }}</td>
-        <td class="court">{{ s.dureeParoleSec / 60 }} min</td>
-      </tr>
-    } @empty {
-      <tr><td colspan="5" class="discret">Aucun sujet.</td></tr>
+<div class="page">
+  <div class="tete">
+    <div>
+      <h1>Sujets d'oral</h1>
+      <p>{{ auth.aRole('APPRENANT') ? "Choisissez un sujet, préparez vos idées, puis parlez. Vous recevez l'analyse juste après." : 'Le catalogue des entraînements et des épreuves blanches.' }}</p>
+    </div>
+    @if (auth.aRole('FORMATEUR', 'ADMIN')) {
+      <div class="actions">
+        <a class="bouton" routerLink="/sujets/nouveau">Créer un sujet</a>
+        <a class="bouton second" routerLink="/parcours/nouveau">Créer un parcours</a>
+      </div>
     }
-  </tbody>
-</table>
+  </div>
+
+  <div class="filtres">
+    <fieldset class="choix" aria-label="Langue">
+      <label><input type="radio" name="langue" value="FR" [ngModel]="langue()" (ngModelChange)="langue.set($event)">Français</label>
+      <label><input type="radio" name="langue" value="EN" [ngModel]="langue()" (ngModelChange)="langue.set($event)">Anglais</label>
+    </fieldset>
+    <label class="champ tache">
+      <span class="cache">Type d'épreuve</span>
+      <select [ngModel]="tache()" (ngModelChange)="tache.set($event)" aria-label="Type d'épreuve">
+        <option value="">Tous les types d'épreuve</option>
+        @for (t of codesTaches; track t) { <option [value]="t">{{ taches[t] }}</option> }
+      </select>
+    </label>
+  </div>
+
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  @for (p of parcoursVisibles(); track p.id) {
+    <section class="parcours">
+      <div>
+        <h2>{{ p.titre.replace(' – ', ', ') }}</h2>
+        <p>{{ p.description }}</p>
+        @if (auth.aRole('FORMATEUR', 'ADMIN')) { <button class="lien" (click)="supprimer(p)">Supprimer ce parcours</button> }
+      </div>
+      <ul>
+        @for (s of p.sujets; track s.id) {
+          <li><span>{{ s.niveau }}</span><a [routerLink]="['/sujets', s.id]">{{ s.intitule | insecable }}</a></li>
+        }
+      </ul>
+    </section>
+  }
+
+  @for (g of groupes(); track g.niveau) {
+    <section class="niveau">
+      <h2>{{ g.niveau }} <small>{{ noms[g.niveau] }}</small></h2>
+      <ul>
+        @for (s of g.sujets; track s.id) {
+          <li>
+            <a [routerLink]="['/sujets', s.id]">
+              <h3>{{ s.intitule | insecable }}</h3>
+              <p class="discret">
+                {{ taches[s.typeTache] }} sur le thème « {{ s.theme }} »
+              </p>
+              <p class="durees">
+                <span>{{ s.dureeParoleSec | minutes }} de parole</span>
+                <span>{{ s.dureePreparationSec ? (s.dureePreparationSec | minutes) + ' de préparation' : 'Sans préparation' }}</span>
+              </p>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    @if (sujets()) { <p class="vide">Aucun sujet de ce type pour le moment. Essayez un autre type d'épreuve.</p> }
+  }
+</div>

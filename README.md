@@ -79,8 +79,9 @@ Détail (queues et champs des messages) : `Documentation/Appels_Asynchrones.txt`
 ```
 Backend/          un projet par microservice + Eureka, Gateway, admin-server, config-server (à venir)
 Frontend/         application Angular
-Keycloak/         realm Vocalibre exporté (JSON)
+Keycloak/         realm Vocalibre exporté (JSON) et thème de la page de connexion
 docker-compose.yml  lance toute l'application (un Dockerfile par projet)
+.github/workflows  CI/CD (GitHub Actions)
 Documentation/    Dossier_Technique_SpeakUp.docx · Appels_Synchrones.txt · Appels_Asynchrones.txt
                   Diagrams/ (Global/ + un dossier par microservice) · Postman/ · Presentation/
 ```
@@ -115,7 +116,7 @@ Arrêter d'abord les conteneurs avec `docker compose down`, car ils utilisent au
 #### Démarrage
 Keycloak d'abord, avec le realm du projet (PowerShell, à la racine du dépôt) :
 ```powershell
-docker run -d --name vocalibre-keycloak -p 8099:8099 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "${PWD}/Keycloak:/opt/keycloak/data/import" quay.io/keycloak/keycloak:26.3.1 start-dev --http-port=8099 --import-realm
+docker run -d --name vocalibre-keycloak -p 8099:8099 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "${PWD}/Keycloak:/opt/keycloak/data/import" -v "${PWD}/Keycloak/themes:/opt/keycloak/themes" quay.io/keycloak/keycloak:26.3.1 start-dev --http-port=8099 --import-realm
 ```
 Démarrer aussi RabbitMQ, MySQL et MongoDB, puis lancer chaque projet dans son propre terminal, depuis la racine du dépôt (Git Bash) :
 ```bash
@@ -147,6 +148,19 @@ cd Frontend && npm install && npm start
 
 Collection Postman pour tester les routes de la Gateway : `Documentation/Postman/`.
 
+### Pages du frontend
+| Page | Pour qui | Services appelés |
+|---|---|---|
+| Accueil public, vérification d'une attestation | tout le monde | `certification-service` |
+| Accueil : objectif, profil sur six critères, recommandations | APPRENANT | `objectif`, `certification`, `exam`, `analysis`, `content` |
+| Sujets et entraînement : micro, consentement, envoi | APPRENANT | `content`, `recording` |
+| Analyse d'un enregistrement et correction reçue | APPRENANT | `recording`, `analysis`, `feedback` |
+| Épreuve blanche : préparation et réponses chronométrées | APPRENANT | `exam`, `recording`, `analysis` |
+| Résultats et attestation PDF | APPRENANT | `exam`, `certification`, `recording` |
+| Corrections | FORMATEUR, ADMIN | `recording`, `analysis`, `feedback` |
+| Création de sujets et de parcours | FORMATEUR, ADMIN | `content` |
+| Administration : état des services, règles, attestations, messages | ADMIN | les sept services |
+
 ## 6. Sécurité (Keycloak)
 Le realm `Vocalibre` (clients, rôles, comptes de démonstration) est exporté dans `Keycloak/Vocalibre-realm.json` et importé au démarrage.
 Console d'administration : `http://localhost:8099` (admin / admin).
@@ -173,9 +187,10 @@ Comptes de démonstration, mot de passe `vocalibre` :
 Ces mots de passe et secrets ne servent qu'à la démonstration en local.
 
 ## 7. Gestion de projet et Git
-- Kanban : GitHub Projects — *lien à ajouter par le responsable de la gestion de projet dès sa création (voir §9/§10 du dossier technique)*
+- Kanban : [GitHub Projects](https://github.com/users/Nouha11/projects/4)
 - Branches : `main` et une branche `feature/<service>` par microservice, fusionnée par Pull Request.
 - Commits : Conventional Commits (`feat`, `fix`, `docs`, `chore`), chacun depuis son propre compte.
+- CI/CD (GitHub Actions, onglet *Actions*) : `ci-cd.yml` teste `feedback-service` et la Gateway, puis construit et publie leurs images et celle du front ; `certification.yml` vérifie `certification-service`.
 
 ## 8. Données et licences
 Aucun apprenant réel n'est enregistré. Sources : Mozilla Common Voice (CC0), speechocean762 (CC BY 4.0),

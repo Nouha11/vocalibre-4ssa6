@@ -1,0 +1,54 @@
+<div class="page">
+  <div class="tete"><h1>Mes objectifs</h1></div>
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+  @if (message()) { <p class="avis" role="status">{{ message() }}</p> }
+
+  <div class="deux">
+    <section>
+      <ul class="lignes">
+        @for (o of objectifs(); track o.id) {
+          <li>
+            <div>
+              <h2>{{ o.certification }} {{ o.niveauCible }}</h2>
+              <p class="discret">{{ langues[o.langue] }}, examen le {{ o.dateExamen | date: 'd MMMM y' }}</p>
+              <p class="discret">{{ o.nbSessionsMinRequis }} {{ o.nbSessionsMinRequis > 1 ? 'épreuves' : 'épreuve' }} à {{ o.noteMinimaleRequise | number }}/20 ou plus</p>
+            </div>
+            <div class="suite">
+              <span class="etat" [class.bon]="o.statut === 'ATTEINT'" [class.attente]="o.statut === 'EN_COURS'" [class.neutre]="o.statut === 'ABANDONNE'">{{ statut(o.statut) }}</span>
+              @if (o.statut === 'EN_COURS') { <button class="lien" (click)="abandonner(o)">Abandonner</button> }
+              <button class="lien danger" (click)="supprimer(o)">Supprimer</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="vide"><p>Vous n'avez pas encore d'objectif. Choisissez votre examen dans le formulaire.</p></li>
+        }
+      </ul>
+    </section>
+
+    <form class="bloc pile" (ngSubmit)="ajouter()">
+      <h2>Fixer un objectif</h2>
+      <label class="champ">Examen
+        <select name="certification" [ngModel]="certification()" (ngModelChange)="choisirCertification($event)">
+          @for (c of certifications; track c.nom) { <option [value]="c.nom">{{ c.nom }} ({{ langues[c.langue].toLowerCase() }})</option> }
+        </select>
+      </label>
+      <fieldset>
+        <legend>Niveau visé</legend>
+        <div class="choix">
+          @for (n of possibles(); track n) {
+            <label><input type="radio" name="niveau" [value]="n" [ngModel]="niveau()" (ngModelChange)="niveau.set($event)">{{ n }}</label>
+          } @empty {
+            <p class="discret">Pas encore de parcours pour cet examen. Choisissez-en un autre.</p>
+          }
+        </div>
+      </fieldset>
+      <label class="champ">Date de l'examen
+        <input type="date" name="date" required [min]="demain" [ngModel]="dateExamen()" (ngModelChange)="dateExamen.set($event)">
+      </label>
+      @if (regle(); as r) {
+        <p class="discret">Il faudra réussir {{ r.nbSessionsMin }} {{ r.nbSessionsMin > 1 ? 'épreuves blanches' : 'épreuve blanche' }} avec au moins {{ r.noteMinimale | number }}/20.</p>
+      }
+      <button [disabled]="!dateExamen() || !niveau()">Enregistrer mon objectif</button>
+    </form>
+  </div>
+</div>

@@ -15,6 +15,7 @@ import tn.esprit.spring.recordingservice.entity.Enregistrement;
 import tn.esprit.spring.recordingservice.entity.EvenementOutbox;
 import tn.esprit.spring.recordingservice.entity.enums.StatutEnregistrement;
 import tn.esprit.spring.recordingservice.entity.enums.StatutEvenement;
+import tn.esprit.spring.recordingservice.repository.ConsentementAudioRepository;
 import tn.esprit.spring.recordingservice.repository.EnregistrementRepository;
 
 import java.util.List;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class EnregistrementService {
 
     private final EnregistrementRepository enregistrementRepository;
+    private final ConsentementAudioRepository consentementRepository;
     private final ContentClient contentClient;
     private final EvenementOutboxService evenementOutboxService;
     private final ObjectMapper objectMapper;
@@ -127,7 +129,31 @@ public class EnregistrementService {
                 );
     }
 
+    @Transactional
+    public Enregistrement modifier(Long id, Enregistrement modification) {
+        Enregistrement enregistrement = trouver(id);
+        if (modification.getNomFichier() != null) {
+            enregistrement.setNomFichier(modification.getNomFichier());
+        }
+        if (modification.getDureeSecondes() != null) {
+            if (modification.getDureeSecondes() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "dureeSecondes doit etre positive");
+            }
+            enregistrement.setDureeSecondes(modification.getDureeSecondes());
+        }
+        return enregistrementRepository.save(enregistrement);
+    }
+
+    @Transactional
     public void supprimer(Long id) {
-        enregistrementRepository.deleteById(id);
+        Enregistrement enregistrement = trouver(id);
+        consentementRepository.findByEnregistrement_Id(id).ifPresent(consentementRepository::delete);
+        enregistrementRepository.delete(enregistrement);
+    }
+
+    private Enregistrement trouver(Long id) {
+        return enregistrementRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Enregistrement " + id + " introuvable"));
     }
 }

@@ -1,0 +1,24 @@
+h1 { font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.5rem); }
+.tete > div { max-width: 46rem; }
+.niveau { padding: 1.5rem 1.75rem; border-radius: var(--rond); background: var(--vert); color: #fff; }
+.niveau strong { display: block; font: 800 4.5rem/1 var(--titre); letter-spacing: -.02em; }
+.conseil { padding: 1.25rem 1.75rem 1.4rem; border-radius: var(--rond); background: var(--voix-pale); }
+.conseil h2 { margin-bottom: .35rem; font-size: 1.15rem; }
+
+.formateur { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 16px; background: var(--nuit); color: #fff; }
+.formateur > div { flex: 1 1 20rem; }
+.formateur p { color: #c4d2de; }
+blockquote { margin: .75rem 0; font-size: 1.25rem; line-height: 1.45; }
+.formateur .note { font: 800 4.5rem/1 var(--titre); letter-spacing: -.02em; color: var(--voix); }
+.note small { font-size: 1.5rem; letter-spacing: 0; }
+
+.releve { display: flex; flex-wrap: wrap; gap: .75rem 2.25rem; margin-top: 1rem; }
+.releve strong { margin-right: .3rem; font: 700 1.8rem/1 var(--titre); }
+.texte { max-width: 42rem; margin-top: .75rem; }
+.transcription { font-size: 1.2rem; line-height: 1.7; }
+del { color: var(--rouge); text-decoration-thickness: 2px; }
+ins { color: var(--vert); font-weight: 600; text-decoration: none; }
+
+.attente { padding: clamp(1.5rem, 4vw, 3rem); border-radius: 16px; background: var(--nuit); color: #fff; }
+.attente app-onde { height: 9rem; margin-bottom: 1.5rem; }
+.attente p { max-width: 34rem; margin-top: .6rem; color: #c4d2de; }

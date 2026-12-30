@@ -15,6 +15,7 @@ import tn.esprit.spring.recordingservice.consumer.AnalysisCompletedConsumer;
 import tn.esprit.spring.recordingservice.entity.Enregistrement;
 import tn.esprit.spring.recordingservice.entity.EvenementOutbox;
 import tn.esprit.spring.recordingservice.entity.enums.StatutEnregistrement;
+import tn.esprit.spring.recordingservice.repository.ConsentementAudioRepository;
 import tn.esprit.spring.recordingservice.repository.EnregistrementRepository;
 
 import java.util.Optional;
@@ -33,7 +34,7 @@ class EnregistrementServiceTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     private EnregistrementService service() {
-        return new EnregistrementService(repository, contentClient, outboxService, mapper);
+        return new EnregistrementService(repository, mock(ConsentementAudioRepository.class), contentClient, outboxService, mapper);
     }
 
     private Enregistrement enregistrement() {

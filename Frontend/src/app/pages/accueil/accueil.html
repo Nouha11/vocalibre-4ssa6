@@ -1,0 +1,113 @@
+<section class="scene">
+  <div class="dedans">
+    <div class="texte">
+      <p>Bonjour {{ auth.prenom }}</p>
+      @if (objectif(); as o) {
+        <h1>{{ o.certification }} {{ o.niveauCible }}{{ jours() > 0 ? ' dans ' + jours() + (jours() > 1 ? ' jours' : ' jour') : '' }}</h1>
+        <p class="chapeau">
+          Pour valider le niveau {{ o.niveauCible }}, réussissez
+          {{ o.nbSessionsMinRequis }} {{ o.nbSessionsMinRequis > 1 ? 'épreuves blanches' : 'épreuve blanche' }}
+          avec au moins {{ o.noteMinimaleRequise | number }}/20.
+        </p>
+        <ul class="cases" aria-label="Épreuves réussies pour cet objectif">
+          @for (s of cases(); track $index) {
+            <li [class.pleine]="s">{{ s ? (s.noteExamen!.noteAjusteeFormateur | number: '1.0-1') : 'À faire' }}</li>
+          }
+        </ul>
+      } @else if (objectifs() && niveau()) {
+        <h1>Niveau {{ niveau() }} validé</h1>
+        <p class="chapeau">Bravo, un formateur a confirmé vos épreuves. Votre attestation vous attend. Quel sera le prochain objectif&nbsp;?</p>
+      } @else if (objectifs()) {
+        <h1>Quel examen préparez-vous&nbsp;?</h1>
+        <p class="chapeau">Choisissez un examen, un niveau et une date. Vocalibre vous dira ce qu'il reste à faire.</p>
+      }
+      <div class="actions">
+        @if (objectif() || !objectifs()) {
+          <a class="bouton voix" routerLink="/epreuve">Passer une épreuve blanche</a>
+          <a class="bouton clair" routerLink="/objectifs">Mes objectifs</a>
+        } @else {
+          <a class="bouton voix" routerLink="/objectifs">Fixer un objectif</a>
+          @if (niveau()) {
+            <a class="bouton clair" routerLink="/resultats">Voir mon attestation</a>
+          } @else {
+            <a class="bouton clair" routerLink="/sujets">Voir les sujets</a>
+          }
+        }
+      </div>
+    </div>
+    <app-route-niveaux [actuel]="niveau()" [cible]="objectif()?.niveauCible ?? null" />
+  </div>
+</section>
+
+<div class="page">
+  @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
+
+  @if (profil(); as p) {
+    <div class="deux">
+      <section class="bloc">
+        <h2>À travailler maintenant</h2>
+        <ul class="lignes">
+          @for (r of recommandations(); track $index) {
+            <li>
+              <div>
+                <h3>{{ r.sujet.intitule | insecable }}</h3>
+                <p class="discret">{{ nomCritere(r.erreurCiblee) }} : {{ r.occurrences }} {{ r.occurrences > 1 ? 'erreurs relevées' : 'erreur relevée' }} dans vos enregistrements</p>
+              </div>
+              <a class="bouton second court" [routerLink]="['/sujets', r.sujet.id]">M'entraîner</a>
+            </li>
+          } @empty {
+            <li class="vide">
+              <p>Pas de recommandation pour le moment. Choisissez librement votre prochain sujet.</p>
+              <a class="bouton second court" routerLink="/sujets">Voir les sujets</a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="bloc">
+        <h2>Votre profil à l'oral</h2>
+        <app-criteres [notes]="p" />
+        <p class="discret petit note-profil">Moyenne sur 20 de {{ rapports().length }} {{ rapports().length > 1 ? 'enregistrements' : 'enregistrement' }}.</p>
+      </section>
+    </div>
+  } @else {
+    <section class="premier">
+      <div>
+        <h2>Commencez par vous écouter</h2>
+        <p>Enregistrez-vous sur un premier sujet. L'analyse repère ce que vous devez travailler et vous propose la suite.</p>
+      </div>
+      <a class="bouton" [routerLink]="monParcours()?.sujets?.length ? ['/sujets', monParcours()!.sujets[0].id] : '/sujets'">Faire un premier enregistrement</a>
+    </section>
+  }
+
+  @if (monParcours(); as p) {
+    <section class="parcours">
+      <div>
+        <h2>{{ p.titre.replace(' – ', ', ') }}</h2>
+        <p class="discret">{{ p.description }}</p>
+      </div>
+      <ol class="chemin">
+        @for (s of p.sujets; track s.id) {
+          <li [class.fait]="travailles().has(s.id)">
+            <a [routerLink]="['/sujets', s.id]">{{ s.intitule | insecable }}</a>
+            <span class="discret petit">{{ travailles().has(s.id) ? 'Travaillé' : (s.dureeParoleSec | minutes) + ' de parole' }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (derniers().length) {
+    <section class="parcours">
+      <h2>Dernières analyses</h2>
+      <ul class="lignes">
+        @for (r of derniers(); track r.enregistrementId) {
+          <li>
+            <a [routerLink]="['/enregistrements', r.enregistrementId]">{{ intitule(r.sujetId) | insecable }}</a>
+            <span class="discret petit">{{ r.dateAnalyse | date: 'd MMM' }}, niveau {{ r.niveauEstimeCECRL }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

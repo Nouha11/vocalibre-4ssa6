@@ -107,6 +107,9 @@ public class SessionService {
     @Transactional
     public SessionDto associerReponse(Long sessionId, ReponseRequest req) {
         SessionExamen session = trouver(sessionId);
+        if (session.getStatut() == StatutSession.CREEE || session.getStatut() == StatutSession.EN_PREPARATION) {
+            throw new ConflictException("Le passage de la session " + sessionId + " n'a pas commencé");
+        }
         EtapeSession etape = session.getEtapes().stream()
                 .filter(e -> e.getOrdre() == req.ordre())
                 .findFirst()
@@ -126,5 +129,10 @@ public class SessionService {
     private SessionExamen trouver(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session " + id + " introuvable"));
+    }
+
+    @Transactional
+    public void supprimer(Long id) {
+        repository.delete(trouver(id));
     }
 }

@@ -8,9 +8,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
-// Quand objectif-service appelle certification-service ou content-service avec Feign,
-// il retransmet le jeton de l'utilisateur.
-// Sans cela, un service qui verifie le jeton repondrait 401.
+// Quand objectif-service appelle certification-service et content-service avec Feign, il retransmet le jeton de l'utilisateur.
+// Sans cela, l'autre service recevrait une requete sans jeton et repondrait 401.
 @Component
 public class FeignTokenInterceptor implements RequestInterceptor {
 
