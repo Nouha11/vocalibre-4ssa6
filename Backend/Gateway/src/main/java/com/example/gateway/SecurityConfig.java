@@ -1,3 +1,4 @@
+
 package com.example.gateway;
 
 import org.springframework.context.annotation.Bean;
@@ -25,8 +26,9 @@ public class SecurityConfig {
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity serverHttpSecurity) {
         return serverHttpSecurity.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
-                        // Acces public : Eureka, documentation Swagger, controle d'une attestation par son QR code
+                        // Acces public : Eureka, Swagger et monitoring Prometheus
                         .pathMatchers("/eureka/**").permitAll()
+                        .pathMatchers("/actuator/prometheus", "/actuator/health").permitAll()
                         .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
                                 "/v3/api-docs/**", "/*/v3/api-docs").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/attestations/controle/*").permitAll()

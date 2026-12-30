@@ -34,7 +34,13 @@ public class ApiSecurity {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .authorizeHttpRequests(a -> a
-                    .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health").permitAll()
+                    .requestMatchers(
+    "/api-docs/**",
+    "/swagger-ui/**",
+    "/swagger-ui.html",
+    "/actuator/health",
+    "/actuator/prometheus"
+).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/niveaux/{id}", "/api/niveaux/{id}/{langue}",
                             "/api/attestations/apprenant/{id}")
                     .access((auth, context) -> new AuthorizationDecision(auth.get().getAuthorities().stream()
