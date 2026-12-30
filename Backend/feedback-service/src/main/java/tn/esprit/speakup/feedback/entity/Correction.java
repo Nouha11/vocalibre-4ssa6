@@ -31,7 +31,7 @@ public class Correction {
     @Column(nullable = false)
     private Long enregistrementId;
 
-    /** Identifiant du formateur (claim "sub" du JWT Keycloak plus tard). */
+    /** Identifiant Keycloak du formateur, lu dans le jeton (claim "sub"). */
     @Column(nullable = false)
     private String formateurId;
 

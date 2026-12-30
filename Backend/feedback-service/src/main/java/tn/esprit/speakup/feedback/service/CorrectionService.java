@@ -58,7 +58,7 @@ public class CorrectionService {
      * Pas de @Transactional ici : save() valide la correction en base avant l'envoi du message,
      * car exam-service relit la correction des qu'il recoit correction.validee.
      */
-    public Correction creer(CorrectionRequest req) {
+    public Correction creer(CorrectionRequest req, String formateurId) {
         // Regle 1 : FeignException.NotFound (404) si l'enregistrement n'existe pas
         EnregistrementDto enregistrement = recordingClient.findById(req.enregistrementId());
 
@@ -78,7 +78,7 @@ public class CorrectionService {
 
         Correction correction = Correction.builder()
                 .enregistrementId(req.enregistrementId())
-                .formateurId(req.formateurId())
+                .formateurId(formateurId)
                 .prononciation(req.prononciation())
                 .fluidite(req.fluidite())
                 .intonation(req.intonation())

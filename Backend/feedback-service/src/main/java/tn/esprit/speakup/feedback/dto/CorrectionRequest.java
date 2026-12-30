@@ -8,10 +8,9 @@ import tn.esprit.speakup.feedback.entity.enums.StatutCorrection;
 
 import java.time.LocalDate;
 
-/** Corps de POST /api/corrections. */
+/** Corps de POST /api/corrections. Le formateur n'y est pas : il est lu dans le jeton. */
 public record CorrectionRequest(
         @NotNull Long enregistrementId,
-        @NotBlank String formateurId,
         @NotNull @DecimalMin("0") @DecimalMax("20") Double prononciation,
         @NotNull @DecimalMin("0") @DecimalMax("20") Double fluidite,
         @NotNull @DecimalMin("0") @DecimalMax("20") Double intonation,
