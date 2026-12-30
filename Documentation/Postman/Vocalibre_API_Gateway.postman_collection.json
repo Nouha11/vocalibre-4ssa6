@@ -1,11 +1,69 @@
 {
   "info": {
     "name": "Vocalibre API Gateway",
-    "description": "Une requete GET par microservice, passant par la Gateway (port 8089) qui route vers le service par son nom Eureka.",
+    "description": "Lancer d'abord les requetes 1 et 2 : elles demandent les jetons a Keycloak. Ensuite 401, 403, puis une requete GET par microservice, passant par la Gateway (port 8089) qui route vers le service par son nom Eureka.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [ { "key": "gateway", "value": "http://localhost:8089" } ],
+  "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{jeton}}", "type": "string" } ] },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8089" },
+    { "key": "keycloak", "value": "http://localhost:8099" },
+    { "key": "jeton", "value": "" },
+    { "key": "jetonApprenant", "value": "" }
+  ],
   "item": [
+    {
+      "name": "1. Jeton du formateur (Keycloak)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "url": "{{keycloak}}/realms/Vocalibre/protocol/openid-connect/token",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "grant_type", "value": "password" },
+          { "key": "client_id", "value": "gateway" },
+          { "key": "client_secret", "value": "vocalibre-gateway-secret" },
+          { "key": "username", "value": "leila.mansour" },
+          { "key": "password", "value": "vocalibre" }
+        ] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Jeton recu', () => pm.response.to.have.status(200));",
+        "pm.collectionVariables.set('jeton', pm.response.json().access_token);"
+      ] } }]
+    },
+    {
+      "name": "2. Jeton de l'apprenant (Keycloak)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "url": "{{keycloak}}/realms/Vocalibre/protocol/openid-connect/token",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "grant_type", "value": "password" },
+          { "key": "client_id", "value": "gateway" },
+          { "key": "client_secret", "value": "vocalibre-gateway-secret" },
+          { "key": "username", "value": "ahmed.bensalah" },
+          { "key": "password", "value": "vocalibre" }
+        ] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Jeton recu', () => pm.response.to.have.status(200));",
+        "pm.collectionVariables.set('jetonApprenant', pm.response.json().access_token);"
+      ] } }]
+    },
+    {
+      "name": "3. Sans jeton : 401",
+      "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{gateway}}/api/corrections" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 401', () => pm.response.to.have.status(401));"
+      ] } }]
+    },
+    {
+      "name": "4. Mauvais role (apprenant qui corrige) : 403",
+      "request": { "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{jetonApprenant}}", "type": "string" } ] }, "method": "POST", "url": "{{gateway}}/api/corrections", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\"enregistrementId\":1,\"prononciation\":14,\"fluidite\":13,\"intonation\":12,\"lexique\":15,\"grammaire\":14,\"coherence\":16,\"commentaireGeneral\":\"Bien\",\"statut\":\"VALIDEE\"}" } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+      ] } }]
+    },
     {
       "name": "feedback-service - liste des corrections",
       "request": { "method": "GET", "url": "{{gateway}}/api/corrections" },
@@ -36,7 +94,7 @@
     },
     {
       "name": "certification-service - regles de validation",
-      "request": { "method": "GET", "url": "{{gateway}}/api/regles" },
+      "request": { "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{jetonApprenant}}", "type": "string" } ] }, "method": "GET", "url": "{{gateway}}/api/regles" },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Statut 200', () => pm.response.to.have.status(200));"
       ] } }]
