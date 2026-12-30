@@ -222,7 +222,12 @@ public class CertificationServiceImpl implements ICertificationService {
 
         long nbEpreuvesReussies = (sessions == null ? List.<SessionExamenDto>of() : sessions)
                 .stream()
+                .filter(session -> session != null && session.id() != null)
+                .filter(session -> apprenantId.equals(session.apprenantId()))
+                .filter(session -> regle.getNiveau().name().equalsIgnoreCase(session.niveauVise()))
                 .filter(session -> isEpreuveReussie(session, langue, regle.getNoteMinimale()))
+                .map(SessionExamenDto::id)
+                .distinct()
                 .count();
 
         if (nbEpreuvesReussies < regle.getNbSessionsMin()) {
@@ -240,7 +245,7 @@ public class CertificationServiceImpl implements ICertificationService {
         if (session == null || session.noteExamen() == null) {
             return false;
         }
-        if (session.langue() != null && session.langue() != langue) {
+        if (session.langue() != langue) {
             return false;
         }
         if (Boolean.FALSE.equals(session.noteExamen().validee())) {
