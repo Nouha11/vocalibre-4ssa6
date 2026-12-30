@@ -1,0 +1,51 @@
+# CI/CD : a chaque push sur main, GitHub teste le code, construit les images Docker et les publie.
+# Resultat : onglet "Actions" du depot. Images : ghcr.io (registre d'images de GitHub).
+name: CI/CD feedback-service, Gateway et Frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ['Backend/feedback-service/**', 'Backend/Gateway/**', 'Frontend/**', '.github/workflows/ci-cd.yml']
+  workflow_dispatch:            # bouton "Run workflow" pour le lancer a la main
+
+jobs:
+  # CI : compiler et lancer les tests (une machine par service, en parallele)
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [feedback-service, Gateway]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Lancer les tests
+        working-directory: Backend/${{ matrix.service }}
+        run: mvn -B -ntp test
+
+  # CD : construire et publier les images, seulement si les tests passent
+  images:
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write           # droit de publier une image
+    strategy:
+      matrix:
+        include:
+          - { image: feedback-service, dossier: Backend/feedback-service }
+          - { image: gateway, dossier: Backend/Gateway }
+          - { image: frontend, dossier: Frontend }
+    env:
+      IMAGE: ghcr.io/nouha11/vocalibre-${{ matrix.image }}:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t "$IMAGE" ${{ matrix.dossier }}
+      - name: Se connecter a ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: Publier l'image
+        run: docker push "$IMAGE"
