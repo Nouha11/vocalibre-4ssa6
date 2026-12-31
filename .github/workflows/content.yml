@@ -1,0 +1,63 @@
+# CI/CD de content-service (MS2) : tests -> image Docker -> verification du deploiement -> publication.
+# L'image publiee sur ghcr.io est ensuite deployee dans le cloud (deploy/content-cloud).
+# Resultat : onglet "Actions" du depot.
+name: MS2 content-service
+
+on:
+  push:
+    paths: ['Backend/content-service/**', 'deploy/content-cloud/**', '.github/workflows/content.yml']
+  pull_request:
+    paths: ['Backend/content-service/**', 'deploy/content-cloud/**', '.github/workflows/content.yml']
+  workflow_dispatch:            # bouton "Run workflow" pour le lancer a la main
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. Compiler et lancer les tests (regles metier, securite)
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Lancer les tests
+        working-directory: Backend/content-service
+        run: bash gradlew test --no-daemon
+      - name: Garder le rapport des tests
+        if: always()            # meme si un test echoue, pour voir lequel
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-content
+          path: Backend/content-service/build/reports/tests/test
+
+  # 2. Construire l'image, la deployer comme dans le cloud, puis la publier si tout marche
+  image:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write           # droit de publier une image
+    env:
+      IMAGE: ghcr.io/nouha11/vocalibre-content-service:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t "$IMAGE" Backend/content-service
+      - name: Deployer et verifier (401, 200, 403, 201, 400, 409, repli)
+        run: bash deploy/content-cloud/demo.sh
+      - name: Afficher les logs en cas d'erreur
+        if: failure()
+        run: docker compose -f deploy/content-cloud/docker-compose.yml logs --tail 150
+      # CD : seulement depuis main
+      - name: Se connecter a ghcr.io
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: Publier l'image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker push "$IMAGE" || docker push "$IMAGE"   # deuxieme essai si l'envoi est coupe
