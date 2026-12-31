@@ -1,6 +1,7 @@
 package tn.esprit.spring.contentservice.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -55,8 +56,10 @@ public class SujetOral {
     @Column(length = 2000)
     private String documentDeclencheur;
 
+    @Min(0)
     private int dureePreparationSec;
 
+    @Min(0)
     private int dureeParoleSec;
 
     /** Questions de relance posees par l'examinateur, dans l'ordre (table sujet_relance). */
