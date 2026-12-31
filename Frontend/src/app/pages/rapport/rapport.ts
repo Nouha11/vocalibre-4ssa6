@@ -29,7 +29,7 @@ export class RapportPage implements OnDestroy {
 
   epreuve = computed(() => epreuveDe(this.enregistrement()?.nomFichier ?? ''));
   notes = computed(() => (this.rapport() ? surVingt(this.rapport()!.scores) : null));
-  // Le moteur d'analyse est simule pour l'instant : il ne donne pas encore de vraie transcription
+  // Sans fichier audio (ex. test Postman), analysis-service simule les scores et le dit ici
   simule = computed(() => this.rapport()?.transcription.modeleSTT === 'simulation');
   erreurs = computed(() =>
     Object.entries(this.rapport()?.erreursParType ?? {})

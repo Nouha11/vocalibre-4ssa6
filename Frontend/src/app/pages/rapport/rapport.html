@@ -60,12 +60,12 @@
     <section>
       <h2>Transcription</h2>
       @if (simule()) {
-        <p class="discret texte">La version actuelle simule l'analyse&nbsp;: le texte de votre enregistrement n'est pas encore transcrit.</p>
+        <p class="discret texte">Aucun son n'a été analysé pour cet enregistrement&nbsp;: les scores affichés sont simulés.</p>
       } @else {
-        <p class="texte transcription">{{ r.transcription.texte }}</p>
+        <p class="texte transcription">{{ r.transcription.texte || 'Aucune parole entendue.' }}</p>
         <ul class="lignes">
           @for (e of r.erreurs; track $index) {
-            <li><p><del>{{ e.extrait }}</del> <ins>{{ e.correction }}</ins></p><span class="discret petit">{{ e.regle }}</span></li>
+            <li><p>@if (e.correction) { <del>{{ e.extrait }}</del> <ins>{{ e.correction }}</ins> } @else { {{ e.extrait }} }</p><span class="discret petit">{{ e.regle }}</span></li>
           }
         </ul>
       }

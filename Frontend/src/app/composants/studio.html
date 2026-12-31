@@ -42,8 +42,8 @@
     <p class="grand">Réécoutez-vous</p>
     <audio controls [src]="audio()"></audio>
     <div class="actions">
-      <button class="voix" [disabled]="occupe()" (click)="envoyer.emit(secondes())">{{ occupe() ? 'Envoi en cours' : bouton() }}</button>
-      <button class="clair" [disabled]="occupe()" (click)="recommencer()">Recommencer</button>
+      <button class="voix" [disabled]="occupe() || preparation()" (click)="valider()">{{ occupe() || preparation() ? 'Envoi en cours' : bouton() }}</button>
+      <button class="clair" [disabled]="occupe() || preparation()" (click)="recommencer()">Recommencer</button>
     </div>
   }
 }

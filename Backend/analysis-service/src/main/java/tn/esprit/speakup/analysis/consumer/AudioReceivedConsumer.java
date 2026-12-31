@@ -37,6 +37,7 @@ public class AudioReceivedConsumer {
                     m.path("sujetId").asLong(),
                     m.path("langue").asString(),
                     m.path("niveau").asString(),
+                    m.path("cheminStockage").asString(),
                     m.path("dureeSecondes").asInt());
         } catch (Exception e) {
             // on journalise sans relancer : sinon RabbitMQ renverrait le message en boucle

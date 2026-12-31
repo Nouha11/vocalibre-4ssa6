@@ -15,6 +15,9 @@ LES EVENEMENTS
     Queue : audioReceivedQueue (declaree par analysis)
     Contenu : eventId, enregistrementId, apprenantId, sujetId, langue, niveau,
               cheminStockage, dureeSecondes
+    L'audio n'est pas dans le message (trop gros) : cheminStockage indique le fichier
+    dans le volume Docker audio_data, partage par recording et analysis.
+    Avant : POST /api/enregistrements/audio (WAV) rend ce cheminStockage.
 
 2. analysis.completed    analysis -> recording, content, exam
     L'analyse IA est terminee.

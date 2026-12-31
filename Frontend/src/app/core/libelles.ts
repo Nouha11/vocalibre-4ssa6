@@ -66,7 +66,7 @@ export function moyenne(rapports: Rapport[]): Notes {
   return notes;
 }
 
-// "session-12-question-2.webm" -> { session: 12, question: 2 } ; null pour un entrainement
+// "session-12-question-2.wav" -> { session: 12, question: 2 } ; null pour un entrainement
 export function epreuveDe(nomFichier: string): { session: number; question: number } | null {
   const trouve = /^session-(\d+)-question-(\d+)/.exec(nomFichier);
   return trouve ? { session: Number(trouve[1]), question: Number(trouve[2]) } : null;

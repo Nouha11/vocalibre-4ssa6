@@ -45,17 +45,22 @@ export class Api {
     this.http.get<Enregistrement[]>(`${this.url}/enregistrements/utilisateur/${this.auth.utilisateurId}`);
   evenements = () => this.http.get<Evenement[]>(`${this.url}/outbox`);
 
-  // Depose un enregistrement, puis le consentement donne par l'apprenant avant de parler
-  deposer(sujetId: number, nomFichier: string, dureeSecondes: number) {
+  // Depose le fichier audio, cree l'enregistrement, puis le consentement donne par l'apprenant avant de parler
+  deposer(sujetId: number, nomFichier: string, prise: { son: Blob; duree: number }) {
+    const fichier = new FormData();
+    fichier.append('fichier', prise.son, nomFichier);
     return this.http
-      .post<Enregistrement>(`${this.url}/enregistrements`, {
-        utilisateurId: this.auth.utilisateurId,
-        sujetId,
-        nomFichier,
-        cheminStockage: `/audio/${nomFichier}`,
-        dureeSecondes: Math.max(1, Math.round(dureeSecondes)),
-      })
+      .post<{ cheminStockage: string }>(`${this.url}/enregistrements/audio`, fichier)
       .pipe(
+        switchMap(({ cheminStockage }) =>
+          this.http.post<Enregistrement>(`${this.url}/enregistrements`, {
+            utilisateurId: this.auth.utilisateurId,
+            sujetId,
+            nomFichier,
+            cheminStockage,
+            dureeSecondes: Math.max(1, Math.round(prise.duree)),
+          }),
+        ),
         switchMap((enregistrement) =>
           this.http
             .post(`${this.url}/consentements`, {

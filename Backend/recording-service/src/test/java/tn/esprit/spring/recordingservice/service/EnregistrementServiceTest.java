@@ -30,11 +30,12 @@ class EnregistrementServiceTest {
     @Mock EnregistrementRepository repository;
     @Mock ContentClient contentClient;
     @Mock EvenementOutboxService outboxService;
+    @Mock StockageAudioService stockageAudio;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
     private EnregistrementService service() {
-        return new EnregistrementService(repository, mock(ConsentementAudioRepository.class), contentClient, outboxService, mapper);
+        return new EnregistrementService(repository, mock(ConsentementAudioRepository.class), contentClient, outboxService, mapper, stockageAudio);
     }
 
     private Enregistrement enregistrement() {

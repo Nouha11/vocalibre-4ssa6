@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Studio } from '../../composants/studio';
+import { Prise, Studio } from '../../composants/studio';
 import { Api, messageErreur } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { InsecablePipe, LANGUES, MinutesPipe, TACHES, nomCritere } from '../../core/libelles';
@@ -36,10 +36,10 @@ export class SujetPage {
     );
   }
 
-  envoyer(duree: number): void {
+  envoyer(prise: Prise): void {
     this.erreur.set('');
     this.envoi.set(true);
-    this.api.deposer(this.id(), `entrainement-sujet-${this.id()}.webm`, duree).subscribe({
+    this.api.deposer(this.id(), `entrainement-sujet-${this.id()}.wav`, prise).subscribe({
       next: (e) => this.router.navigate(['/enregistrements', e.id]),
       error: (e) => {
         this.envoi.set(false);

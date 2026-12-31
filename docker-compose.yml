@@ -197,6 +197,9 @@ services:
       <<: [*env-commun, *env-jwt]
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/recording_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      AUDIO_DOSSIER: /audio
+    volumes:
+      - audio_data:/audio         # voix des apprenants
     depends_on: &attendre-mysql
       eureka: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -257,6 +260,10 @@ services:
     environment:
       <<: [*env-commun, *env-jwt]
       SPRING_MONGODB_URI: mongodb://mongodb:27017/analysis_db
+      AUDIO_DOSSIER: /audio
+      JAVA_TOOL_OPTIONS: -Xmx384m # un peu plus que les autres : regles de grammaire FR et EN
+    volumes:
+      - audio_data:/audio:ro      # meme dossier que recording-service, en lecture seule
     depends_on:
       eureka: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -291,3 +298,4 @@ volumes:
   feedback_data:
   prometheus_data:
   grafana_data:
+  audio_data:

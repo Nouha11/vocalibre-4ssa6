@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { Criteres } from '../../composants/criteres';
 import { Onde } from '../../composants/onde';
-import { Studio } from '../../composants/studio';
+import { Prise, Studio } from '../../composants/studio';
 import { Api, messageErreur } from '../../core/api';
 import { InsecablePipe, CERTIFICATIONS, ChronoPipe, NOMS_NIVEAUX, moyenne } from '../../core/libelles';
 import { Langue, Notes, Regle, Session, Sujet } from '../../core/modeles';
@@ -117,11 +117,11 @@ export class Epreuve implements OnDestroy {
   }
 
   // recording-service enregistre la reponse, puis exam-service la rattache a la question
-  repondre(duree: number): Promise<void> {
+  repondre(prise: Prise): Promise<void> {
     return this.essayer(async () => {
       const ordre = this.question() + 1;
-      const nom = `session-${this.sessionId}-question-${ordre}.webm`;
-      const enregistrement = await firstValueFrom(this.api.deposer(this.sujet()!.id, nom, duree));
+      const nom = `session-${this.sessionId}-question-${ordre}.wav`;
+      const enregistrement = await firstValueFrom(this.api.deposer(this.sujet()!.id, nom, prise));
       await firstValueFrom(this.api.repondre(this.sessionId, ordre, enregistrement.id));
       this.enregistrements.push(enregistrement.id);
       if (ordre < this.sujet()!.relances.length) {

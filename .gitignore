@@ -4,6 +4,7 @@ target/
 *.jar
 *.war
 !**/.mvn/wrapper/maven-wrapper.jar
+!Backend/analysis-service/libs/*.jar
 # IDE
 .idea/
 *.iml

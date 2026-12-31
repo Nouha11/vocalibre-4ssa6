@@ -3,7 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { Auth } from '../core/auth';
 import { ChronoPipe, MinutesPipe } from '../core/libelles';
 import { Micro } from '../core/micro';
+import { versWav } from '../core/wav';
 import { Onde } from './onde';
+
+// Ce que le studio envoie : la voix (WAV) et sa duree en secondes
+export interface Prise {
+  son: Blob;
+  duree: number;
+}
 
 // Le studio : donner son accord, parler, se reecouter, envoyer.
 // Il sert a l'entrainement et a l'epreuve blanche.
@@ -20,17 +27,19 @@ export class Studio implements OnDestroy {
   duree = input.required<number>(); // temps de parole maximum, en secondes
   occupe = input(false);
   bouton = input('Envoyer ma réponse');
-  envoyer = output<number>(); // duree de l'enregistrement
+  envoyer = output<Prise>();
 
   etat = signal<'pret' | 'parle' | 'relecture'>('pret');
   secondes = signal(0);
   audio = signal('');
   erreur = signal('');
   silence = signal(false);
+  preparation = signal(false); // conversion du son en WAV
   accord = signal(localStorage.getItem(this.cleAccord) === 'oui');
   reste = computed(() => this.duree() - this.secondes());
 
   micro = new Micro();
+  private son: Blob | null = null;
   private minuterie: ReturnType<typeof setInterval> | undefined;
 
   accepter(oui: boolean): void {
@@ -76,6 +85,18 @@ export class Studio implements OnDestroy {
     };
   }
 
+  async valider(): Promise<void> {
+    this.erreur.set('');
+    this.preparation.set(true);
+    try {
+      this.envoyer.emit({ son: await versWav(this.son!), duree: this.secondes() });
+    } catch {
+      this.erreur.set('Ce fichier audio ne peut pas être lu. Choisissez-en un autre ou utilisez le micro.');
+    } finally {
+      this.preparation.set(false);
+    }
+  }
+
   recommencer(): void {
     URL.revokeObjectURL(this.audio());
     this.audio.set('');
@@ -84,6 +105,7 @@ export class Studio implements OnDestroy {
   }
 
   private preparerRelecture(son: Blob): void {
+    this.son = son;
     this.audio.set(URL.createObjectURL(son));
     this.etat.set('relecture');
   }

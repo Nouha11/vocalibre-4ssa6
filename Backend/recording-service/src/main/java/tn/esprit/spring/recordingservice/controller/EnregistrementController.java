@@ -7,13 +7,17 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import tn.esprit.spring.recordingservice.entity.Enregistrement;
 import tn.esprit.spring.recordingservice.service.EnregistrementService;
+import tn.esprit.spring.recordingservice.service.StockageAudioService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @Tag(name = "Enregistrements", description = "Enregistrements audio des apprenants")
@@ -26,6 +30,17 @@ import java.util.List;
 public class EnregistrementController {
 
     private final EnregistrementService enregistrementService;
+    private final StockageAudioService stockageAudioService;
+
+    // 0. Deposer le fichier audio. Le chemin rendu est a mettre dans cheminStockage de l'enregistrement
+    @Operation(summary = "Deposer le fichier audio (WAV) avant de creer l'enregistrement")
+    @ApiResponse(responseCode = "201", description = "Fichier garde, son chemin est rendu")
+    @ApiResponse(responseCode = "400", description = "Le fichier n'est pas un WAV", content = @Content)
+    @PostMapping(value = "/audio", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> deposerAudio(@RequestParam("fichier") MultipartFile fichier) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("cheminStockage", stockageAudioService.enregistrer(fichier)));
+    }
 
     // 1. Ajouter un enregistrement
     @Operation(summary = "Ajouter un enregistrement")

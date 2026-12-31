@@ -32,6 +32,7 @@ public class EnregistrementService {
     private final ContentClient contentClient;
     private final EvenementOutboxService evenementOutboxService;
     private final ObjectMapper objectMapper;
+    private final StockageAudioService stockageAudio;
 
     // Ajouter un enregistrement et créer son événement Outbox
     @Transactional
@@ -149,6 +150,7 @@ public class EnregistrementService {
         Enregistrement enregistrement = trouver(id);
         consentementRepository.findByEnregistrement_Id(id).ifPresent(consentementRepository::delete);
         enregistrementRepository.delete(enregistrement);
+        stockageAudio.supprimer(enregistrement.getCheminStockage()); // la voix est une donnee personnelle
     }
 
     private Enregistrement trouver(Long id) {

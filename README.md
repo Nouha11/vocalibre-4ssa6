@@ -70,9 +70,27 @@ Détail : `Documentation/Appels_Synchrones.txt`.
 
 Détail (queues et champs des messages) : `Documentation/Appels_Asynchrones.txt`.
 
+### Analyse vocale (`analysis-service`)
+1. Le navigateur convertit la voix en WAV et l'envoie : `POST /api/enregistrements/audio`.
+2. `recording-service` garde le fichier dans le volume Docker `audio_data` et publie `audio.received` avec le chemin du fichier.
+3. `analysis-service` lit le fichier, le transcrit, calcule les scores et publie `analysis.completed`.
+
+| Mesure | Outil ou calcul |
+|---|---|
+| Texte entendu | sherpa-onnx, un réseau de neurones par langue (FR, EN) |
+| Grammaire | LanguageTool : fautes, corrections et règles |
+| Prononciation | confiance du moteur pour chaque mot |
+| Fluidité | mots par minute et silences |
+| Intonation | variation de la hauteur de la voix |
+| Lexique | mots différents et répétitions |
+| Cohérence | mots de liaison |
+
+Tout tourne dans le conteneur, sans clé et sans envoyer la voix à un site extérieur. Le moteur et les modèles (environ 130 Mo) sont téléchargés
+pendant le premier `docker compose build`. Hors de Docker, ou sans fichier audio (test Postman), les scores sont simulés et le rapport l'indique (`modeleSTT = simulation`).
+Licence des modèles : `https://huggingface.co/Banafo/Kroko-ASR`.
+
 ### État et suite
-- `analysis-service` utilise une analyse simulée (pas de vrai moteur de transcription).
-- `recording-service` garde les informations de l'enregistrement (nom, durée, statut), pas le fichier audio.
+- `analysis-service` écoute vraiment l'audio (voir ci-dessous). Ses scores sont une estimation : la note du formateur reste la référence.
 - Restent à faire : Config Server, stockage MinIO.
 
 ## 4. Structure du dépôt

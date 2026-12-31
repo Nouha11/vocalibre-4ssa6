@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<languagetool.version>6.8</languagetool.version>
 		<spring-cloud.version>2026.0.0</spring-cloud.version>
 		<maven.compiler.source>17</maven.compiler.source>
 		<maven.compiler.target>17</maven.compiler.target>
@@ -75,6 +76,39 @@
 			<version>3.2.0</version>
 		</dependency>
 
+		<!-- Reconnaissance vocale : sherpa-onnx (libs/ contient l'API Java, absente de Maven Central).
+		     Le moteur et les modeles FR / EN sont telecharges dans l'image Docker (voir Dockerfile). -->
+		<dependency>
+			<groupId>com.k2fsa.sherpa</groupId>
+			<artifactId>sherpa-onnx-jvm</artifactId>
+			<version>2.0.4</version>
+			<scope>system</scope>
+			<systemPath>${project.basedir}/libs/sherpa-onnx-jvm-2.0.4.jar</systemPath>
+		</dependency>
+		<!-- Fautes de grammaire en francais et en anglais : LanguageTool (fonctionne sans internet) -->
+		<dependency>
+			<groupId>org.languagetool</groupId>
+			<artifactId>language-fr</artifactId>
+			<version>${languagetool.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>io.grpc</groupId>
+					<artifactId>grpc-netty-shaded</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.languagetool</groupId>
+			<artifactId>language-en</artifactId>
+			<version>${languagetool.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>io.grpc</groupId>
+					<artifactId>grpc-netty-shaded</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
@@ -108,6 +142,10 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- mettre libs/sherpa-onnx-jvm dans le .jar final -->
+					<includeSystemScope>true</includeSystemScope>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
