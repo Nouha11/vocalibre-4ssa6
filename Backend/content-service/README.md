@@ -39,16 +39,19 @@ Diagramme : `Documentation/Diagrams/MS2-Content-Service/MS2_content-service_diag
 | Méthode | URI | Description | Rôle | Codes |
 |---|---|---|---|---|
 | GET | `/api/parcours?langue=&niveau=` | Lister / filtrer les parcours | tous | 200, 400, 401 |
-| POST | `/api/parcours` | Créer un parcours | FORMATEUR | 201 (+ `Location`), 400, 401, 403 |
+| POST | `/api/parcours` | Créer un parcours (400 si un sujet n'existe pas ou n'est pas dans la langue du parcours) | FORMATEUR, ADMIN | 201 (+ `Location`), 400, 401, 403 |
 | GET | `/api/parcours/{id}` | Consulter un parcours et ses sujets (appelé par objectif-service) | tous | 200, 401, 404 |
-| PUT | `/api/parcours/{id}` | Modifier un parcours (son auteur) | FORMATEUR | 200, 400, 401, 403, 404 |
+| PUT | `/api/parcours/{id}` | Modifier un parcours | FORMATEUR, ADMIN | 200, 400, 401, 403, 404 |
+| DELETE | `/api/parcours/{id}` | Supprimer un parcours (ses sujets restent) | FORMATEUR, ADMIN | 204, 401, 403, 404 |
 | GET | `/api/sujets?langue=&niveau=&type=` | Rechercher des sujets | tous | 200, 400, 401 |
 | GET | `/api/sujets/{id}` | Consulter un sujet (appelé par recording-service) | tous | 200, 401, 404 |
 | GET | `/api/sujets/aleatoire?langue=&niveau=&type=` | Tirer un sujet au sort, avec relances (appelé par exam-service) | tous | 200, 400, 401, 404 |
-| POST | `/api/sujets` | Créer un sujet | FORMATEUR | 201 (+ `Location`), 400, 401, 403 |
-| GET | `/api/recommandations?apprenantId=&langue=` | Sujets recommandés selon les erreurs récurrentes | APPRENANT (lui-même) / FORMATEUR | 200, 400, 401, 403 |
+| POST | `/api/sujets` | Créer un sujet | FORMATEUR, ADMIN | 201 (+ `Location`), 400, 401, 403 |
+| PUT | `/api/sujets/{id}` | Modifier un sujet | FORMATEUR, ADMIN | 200, 400, 401, 403, 404 |
+| DELETE | `/api/sujets/{id}` | Supprimer un sujet (409 s'il est utilisé dans un parcours) | FORMATEUR, ADMIN | 204, 401, 403, 404, 409 |
+| GET | `/api/recommandations?apprenantId=&langue=` | Sujets recommandés selon les erreurs récurrentes | APPRENANT (lui-même), FORMATEUR, ADMIN | 200, 400, 401, 403 |
 
-401 = jeton absent ou invalide, 403 = rôle insuffisant (Keycloak, S8).
+401 = jeton absent ou invalide, 403 = rôle insuffisant, ou recommandations d'un autre apprenant. Le rôle est vérifié par la Gateway puis par le service (`@PreAuthorize`).
 `/recommandations` ne renvoie pas 404 pour un apprenant inconnu : content-service ne possède pas les apprenants. Sans erreur connue, il renvoie une liste vide (200).
 
 ## 5. Interactions
@@ -68,7 +71,7 @@ content-service appelle **un seul** service, analysis-service (avec repli), et n
 **Idempotence** : avant de traiter un événement, vérifier si son `eventId` est dans `EvenementTraite` ; si oui, l'ignorer, sinon le traiter et l'enregistrer dans la même transaction.
 
 ## 6. Comportement en cas de panne
-- **analysis-service indisponible** : repli, les recommandations sont calculées sur la dernière copie locale `ProfilErreurs`.
+- **analysis-service indisponible ou lent (plus de 3 s)** : repli, les recommandations sont calculées sur la dernière copie locale `ProfilErreurs`. Si 50 % des derniers appels échouent, le circuit breaker s'ouvre pendant 10 s : analysis n'est plus appelé.
 - **RabbitMQ indisponible** : les recommandations restent calculées sur la dernière copie locale `ProfilErreurs` ; les événements, en files durables, sont consommés au redémarrage.
 - **Message illisible** : il est journalisé puis ignoré.
 - **Événement reçu deux fois** : `eventId` déjà présent dans `EvenementTraite` → ignoré.
@@ -78,3 +81,12 @@ content-service appelle **un seul** service, analysis-service (avec repli), et n
 ```bash
 ./gradlew bootRun        # Java 17 – démarre même sans Eureka ni Config Server
 ```
+
+## 8. Code et tests
+Couches : `controller` (HTTP, rôles) → `service` (règles métier) → `repository` (JPA). Les erreurs sont traduites en codes HTTP par `GlobalExceptionHandler`.
+```bash
+./gradlew test           # règles métier (Mockito) et sécurité 401 / 403 (MockMvc)
+```
+
+## 9. Valeur ajoutée : CI/CD et déploiement dans le cloud
+À chaque push, `.github/workflows/content.yml` lance les tests, construit l'image Docker, la démarre avec Keycloak et vérifie l'API avec de vrais jetons. Sur `main`, l'image est ensuite publiée sur `ghcr.io`, puis déployée sur KillerCoda : voir `deploy/content-cloud/README.md`.

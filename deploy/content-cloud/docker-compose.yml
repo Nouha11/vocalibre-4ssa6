@@ -1,0 +1,39 @@
+# Deploiement de content-service (MS2) dans le cloud (KillerCoda, AWS EC2...).
+# Seulement le microservice et Keycloak : assez leger pour une petite machine.
+# L'image n'est pas construite ici : elle est publiee par GitHub Actions (.github/workflows/content.yml).
+
+name: content-cloud
+
+services:
+  keycloak:
+    image: keycloak/keycloak:26.3.1
+    command: start-dev --http-port=8099 --import-realm
+    ports: ["8099:8099"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8099        # adresse ecrite dans les jetons (champ "iss")
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+    volumes:
+      - ../../Keycloak:/opt/keycloak/data/import:ro
+
+  content-service:
+    image: ${IMAGE:-ghcr.io/nouha11/vocalibre-content-service:latest}
+    restart: on-failure
+    ports: ["8082:8082"]
+    environment:
+      # le jeton contient l'adresse publique de Keycloak ; les cles sont lues par le reseau interne Docker
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8099/realms/Vocalibre
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8099/realms/Vocalibre/protocol/openid-connect/certs
+      # ici le service tourne seul : pas d'Eureka, de Config Server ni de RabbitMQ.
+      # analysis-service est donc absent : les recommandations utilisent le repli ProfilErreurs
+      EUREKA_CLIENT_ENABLED: "false"
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+      SPRING_RABBITMQ_LISTENER_SIMPLE_AUTO_STARTUP: "false"
+      SPRING_H2_CONSOLE_ENABLED: "false"        # pas de console de base de donnees sur internet
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      - keycloak
