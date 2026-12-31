@@ -1,9 +1,10 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { Api, messageErreur } from '../../core/api';
-import { InsecablePipe, MinutesPipe, epreuveDe, surVingt } from '../../core/libelles';
+import { Auth } from '../../core/auth';
+import { InsecablePipe, LANGUES, MinutesPipe, epreuveDe, surVingt } from '../../core/libelles';
 import { CRITERES, Correction, Critere, Enregistrement, Notes, Rapport, Sujet } from '../../core/modeles';
 
 const arrondir = (note: number) => Math.round(note * 2) / 2; // au demi-point
@@ -15,8 +16,9 @@ const arrondir = (note: number) => Math.round(note * 2) / 2; // au demi-point
   templateUrl: './corrections.html',
   styleUrl: './corrections.css',
 })
-export class Corrections {
+export class Corrections implements OnDestroy {
   private api = inject(Api);
+  private auth = inject(Auth);
   criteres = CRITERES;
 
   enregistrements = signal<Enregistrement[]>([]);
@@ -25,14 +27,27 @@ export class Corrections {
   erreur = signal('');
   message = signal('');
 
+  // Un formateur ne voit que sa langue ; l'admin supervise les deux
+  admin = this.auth.aRole('ADMIN');
+  langue = this.auth.langue;
+  nomLangue = this.langue ? LANGUES[this.langue] : '';
+  private deMaLangue = (e: Enregistrement | undefined) => {
+    const langue = e?.langue ?? this.sujet(e?.sujetId ?? 0)?.langue;
+    return this.admin || (!!this.langue && langue === this.langue);
+  };
+
   // Analyses et pas encore corriges ; les epreuves blanches d'abord, car une note en depend
   aCorriger = computed(() => {
     const faits = new Set(this.corrections().map((c) => c.enregistrementId));
     return this.enregistrements()
-      .filter((e) => e.statut === 'ANALYZED' && !faits.has(e.id))
+      .filter((e) => e.statut === 'ANALYZED' && !faits.has(e.id) && this.deMaLangue(e))
       .sort((a, b) => Number(!!epreuveDe(b.nomFichier)) - Number(!!epreuveDe(a.nomFichier)) || a.id - b.id);
   });
-  faites = computed(() => [...this.corrections()].sort((a, b) => b.id - a.id));
+  faites = computed(() =>
+    this.corrections()
+      .filter((c) => this.deMaLangue(this.enregistrement(c.enregistrementId)))
+      .sort((a, b) => b.id - a.id),
+  );
 
   // La copie ouverte
   copie = viewChild<ElementRef<HTMLElement>>('copie');
@@ -40,6 +55,10 @@ export class Corrections {
   correction = signal<Correction | null>(null); // null : nouvelle correction
   rapport = signal<Rapport | null>(null);
   notes = signal<Notes | null>(null);
+  audio = signal(''); // adresse locale du son telecharge
+  sansAudio = signal('');
+  // Sans fichier audio (ex. test Postman), analysis-service invente la transcription et le dit ici
+  simule = computed(() => this.rapport()?.transcription.modeleSTT === 'simulation');
   commentaire = '';
   suggestions = computed(() => (this.rapport() ? surVingt(this.rapport()!.scores) : null));
   // La meme moyenne que feedback-service
@@ -49,8 +68,15 @@ export class Corrections {
   });
 
   constructor() {
-    this.api.sujets().subscribe({ next: (s) => this.sujets.set(s), error: () => {} });
-    this.charger();
+    if (!this.admin && !this.langue) {
+      this.erreur.set("Aucune langue n'est attribuée à votre compte. Demandez à l'administrateur de l'ajouter dans Keycloak.");
+      return;
+    }
+    // Les sujets d'abord : ils donnent la langue des anciens enregistrements
+    this.api.sujets().pipe(catchError(() => of([]))).subscribe((s) => {
+      this.sujets.set(s);
+      this.charger();
+    });
   }
 
   charger(): void {
@@ -86,8 +112,10 @@ export class Corrections {
     this.commentaire = correction?.commentaireGeneral ?? '';
     this.rapport.set(null);
     this.notes.set(null);
+    this.ecouter(e.id);
     this.api.rapport(e.id).subscribe({
       next: (r) => {
+        if (this.ouvert()?.id !== e.id) return; // une autre copie a ete ouverte entre-temps
         this.rapport.set(r);
         const depart = correction ?? surVingt(r.scores);
         const notes = {} as Notes;
@@ -96,6 +124,30 @@ export class Corrections {
       },
       error: (err) => this.erreur.set(messageErreur(err)),
     });
+  }
+
+  // La voix de l'apprenant : le formateur l'entend avant de noter
+  private ecouter(id: number): void {
+    this.libererAudio();
+    this.sansAudio.set('');
+    this.api.audio(id).subscribe({
+      next: (son) => {
+        if (this.ouvert()?.id === id) this.audio.set(URL.createObjectURL(son));
+      },
+      error: (e) => {
+        if (this.ouvert()?.id !== id) return;
+        this.sansAudio.set(e.status === 404 ? "Aucun fichier audio pour cet enregistrement." : "L'audio n'a pas pu être chargé. Rouvrez la copie pour réessayer.");
+      },
+    });
+  }
+
+  private libererAudio(): void {
+    if (this.audio()) URL.revokeObjectURL(this.audio());
+    this.audio.set('');
+  }
+
+  ngOnDestroy(): void {
+    this.libererAudio();
   }
 
   choisir(e: Enregistrement | undefined, correction: Correction | null = null): void {

@@ -65,7 +65,7 @@
         <p class="texte transcription">{{ r.transcription.texte || 'Aucune parole entendue.' }}</p>
         <ul class="lignes">
           @for (e of r.erreurs; track $index) {
-            <li><p>@if (e.correction) { <del>{{ e.extrait }}</del> <ins>{{ e.correction }}</ins> } @else { {{ e.extrait }} }</p><span class="discret petit">{{ e.regle }}</span></li>
+            <li><p>@if (e.correction) { <del>{{ e.extrait }}</del>&ngsp;<ins>{{ e.correction }}</ins> } @else { {{ e.extrait }} }</p><span class="discret petit">{{ e.regle }}</span></li>
           }
         </ul>
       }

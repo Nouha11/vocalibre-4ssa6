@@ -40,6 +40,8 @@ export class Api {
 
   // recording-service
   enregistrement = (id: number) => this.http.get<Enregistrement>(`${this.url}/enregistrements/${id}`);
+  // Le navigateur ne met pas le jeton dans <audio src="..."> : on telecharge donc le son avec HttpClient
+  audio = (id: number) => this.http.get(`${this.url}/enregistrements/${id}/audio`, { responseType: 'blob' });
   enregistrements = () => this.http.get<Enregistrement[]>(`${this.url}/enregistrements`);
   mesEnregistrements = () =>
     this.http.get<Enregistrement[]>(`${this.url}/enregistrements/utilisateur/${this.auth.utilisateurId}`);

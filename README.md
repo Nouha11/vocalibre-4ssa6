@@ -194,10 +194,13 @@ Comptes de démonstration, mot de passe `vocalibre` :
 | Utilisateur | Rôle | Peut |
 |---|---|---|
 | `ahmed.bensalah`, `yasmine.trabelsi` | APPRENANT | passer une épreuve, voir ses résultats, fixer ses objectifs, télécharger son attestation |
-| `leila.mansour` | FORMATEUR | corriger, valider une note, gérer les sujets et parcours |
+| `leila.mansour` | FORMATEUR (français) | écouter et corriger les réponses en français, valider une note, gérer les sujets et parcours |
+| `karim.jaziri` | FORMATEUR (anglais) | la même chose pour les réponses en anglais |
 | `admin.vocalibre` | ADMIN | en plus : règles de certification, révocation d'une attestation, messages envoyés |
 
 - Sans jeton valide : **401**. Avec un jeton mais sans le bon rôle : **403**.
+- Un formateur corrige une seule langue : l'attribut `langue` (`FR` ou `EN`) de son compte Keycloak, copié dans le jeton. Une correction dans l'autre langue donne **403**.
+- La voix (`GET /api/enregistrements/{id}/audio`) est réservée à l'apprenant concerné, au formateur de sa langue et à l'ADMIN.
 - La Gateway vérifie le jeton et le rôle, puis le microservice vérifie le jeton à son tour.
 - Identifiant d'une personne dans les services : claim `sub`. Audience des jetons : `vocalibre-api`.
 - Tests prêts à lancer : `Documentation/Postman/`, requêtes 1 à 4.

@@ -26,6 +26,10 @@ import java.time.LocalDateTime;
         @Column(nullable = false)
         private Long sujetId;
 
+        // Langue du sujet (FR ou EN), donnee par content-service : un formateur corrige une seule langue
+        @Column(length = 2)
+        private String langue;
+
         @Column(nullable = false, length = 255)
         private String nomFichier;
 

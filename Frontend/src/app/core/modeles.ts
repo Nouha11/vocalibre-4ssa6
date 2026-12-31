@@ -63,6 +63,7 @@ export interface Enregistrement {
   id: number;
   utilisateurId: number;
   sujetId: number;
+  langue: Langue | null;
   nomFichier: string;
   dureeSecondes: number;
   statut: string;

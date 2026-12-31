@@ -49,11 +49,11 @@ public class CorrectionController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
-    @Operation(summary = "Corriger un enregistrement (regles 1 a 4)")
+    @Operation(summary = "Corriger un enregistrement (regles 1 a 5)")
     @ApiResponse(responseCode = "201", description = "Correction creee")
     @ApiResponse(responseCode = "400", description = "Note hors [0;20], date future ou champ manquant")
     @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
-    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR ou a l'ADMIN")
+    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR de cette langue ou a l'ADMIN")
     @ApiResponse(responseCode = "404", description = "Enregistrement introuvable")
     @ApiResponse(responseCode = "409", description = "Enregistrement non analyse ou deja corrige")
     @ApiResponse(responseCode = "503", description = "recording-service indisponible")
@@ -70,7 +70,7 @@ public class CorrectionController {
     @ApiResponse(responseCode = "200", description = "Correction modifiee")
     @ApiResponse(responseCode = "400", description = "Note hors [0;20], date future ou JSON illisible")
     @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
-    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR ou a l'ADMIN")
+    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR de cette langue ou a l'ADMIN")
     @ApiResponse(responseCode = "404", description = "Correction introuvable")
     public Correction modifier(@PathVariable Long id, @Valid @RequestBody CorrectionUpdateRequest req) {
         return service.modifier(id, req);
@@ -81,7 +81,7 @@ public class CorrectionController {
     @Operation(summary = "Supprimer une correction")
     @ApiResponse(responseCode = "204", description = "Correction supprimee")
     @ApiResponse(responseCode = "401", description = "Jeton absent ou invalide")
-    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR ou a l'ADMIN")
+    @ApiResponse(responseCode = "403", description = "Reserve au FORMATEUR de cette langue ou a l'ADMIN")
     @ApiResponse(responseCode = "404", description = "Correction introuvable")
     public ResponseEntity<Void> supprimer(@PathVariable Long id) {
         service.supprimer(id);

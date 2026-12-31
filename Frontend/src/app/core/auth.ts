@@ -4,6 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { from, switchMap } from 'rxjs';
 import Keycloak from 'keycloak-js';
 import { GATEWAY, KEYCLOAK } from './config';
+import { Langue } from './modeles';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
@@ -59,6 +60,11 @@ export class Auth {
   // Numero de l'utilisateur dans recording-service (attribut Keycloak)
   get utilisateurId(): number {
     return Number(this.keycloak.tokenParsed?.['utilisateurId'] ?? 0);
+  }
+
+  // Un formateur corrige une seule langue (attribut Keycloak) ; vide pour les autres roles
+  get langue(): Langue | null {
+    return this.keycloak.tokenParsed?.['langue'] ?? null;
   }
 
   aRole(...roles: string[]): boolean {

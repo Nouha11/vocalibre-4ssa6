@@ -1,5 +1,6 @@
 package tn.esprit.speakup.feedback.service;
 
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class CorrectionService {
     private final CorrectionRepository repository;
     private final RecordingClient recordingClient;
     private final CorrectionProducer correctionProducer;
+    private final LangueFormateur langueFormateur;
 
     /** Liste des corrections, filtres facultatifs enregistrementId et formateurId. */
     public List<Correction> lister(Long enregistrementId, String formateurId) {
@@ -54,6 +56,7 @@ public class CorrectionService {
      * 2. l'enregistrement doit avoir ete analyse (statut ANALYZED), sinon 409 ;
      * 3. un enregistrement n'est corrige qu'une seule fois (une seule note formateur par enregistrement), sinon 409 ;
      * 4. dateCorrection ne peut pas etre dans le futur, sinon 400 ;
+     * 5. un formateur corrige seulement les enregistrements de sa langue, sinon 403 ;
      * (les notes doivent etre entre 0 et 20 : verifie par @Valid, sinon 400).
      * Pas de @Transactional ici : save() valide la correction en base avant l'envoi du message,
      * car exam-service relit la correction des qu'il recoit correction.validee.
@@ -61,6 +64,9 @@ public class CorrectionService {
     public Correction creer(CorrectionRequest req, String formateurId) {
         // Regle 1 : FeignException.NotFound (404) si l'enregistrement n'existe pas
         EnregistrementDto enregistrement = recordingClient.findById(req.enregistrementId());
+
+        // Regle 5
+        langueFormateur.verifier(enregistrement.langue());
 
         // Regle 2
         if (!"ANALYZED".equals(enregistrement.statut())) {
@@ -105,6 +111,7 @@ public class CorrectionService {
     /** Modifier les notes, le commentaire, la date ou le statut (champs absents : inchanges). */
     public Correction modifier(Long id, CorrectionUpdateRequest req) {
         Correction c = trouver(id);
+        verifierLangue(c);
         verifierDate(req.dateCorrection());
         boolean dejaValidee = c.getStatut() == StatutCorrection.VALIDEE;
 
@@ -143,7 +150,20 @@ public class CorrectionService {
 
     @Transactional
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        Correction c = trouver(id);
+        verifierLangue(c);
+        repository.delete(c);
+    }
+
+    // Regle 5 pour une correction qui existe deja
+    private void verifierLangue(Correction c) {
+        String langue;
+        try {
+            langue = recordingClient.findById(c.getEnregistrementId()).langue();
+        } catch (FeignException.NotFound e) {
+            langue = null; // enregistrement supprime : seul l'ADMIN peut encore toucher a la correction
+        }
+        langueFormateur.verifier(langue);
     }
 
     private void verifierDate(LocalDate date) {

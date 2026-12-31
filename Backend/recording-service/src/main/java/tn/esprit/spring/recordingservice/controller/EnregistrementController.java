@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -81,6 +83,17 @@ public class EnregistrementController {
         return enregistrementService.recupererParId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // 3 bis. Ecouter la voix : le formateur l'entend avant de noter
+    @Operation(summary = "Ecouter un enregistrement (l'apprenant, le formateur de cette langue ou l'admin)")
+    @ApiResponse(responseCode = "200", description = "Fichier WAV")
+    @ApiResponse(responseCode = "404", description = "Enregistrement ou fichier audio introuvable", content = @Content)
+    @GetMapping(value = "/{id}/audio", produces = "audio/wav")
+    public ResponseEntity<Resource> ecouter(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(enregistrementService.lireAudio(id));
     }
 
     // 4. Récupérer les enregistrements d'un utilisateur

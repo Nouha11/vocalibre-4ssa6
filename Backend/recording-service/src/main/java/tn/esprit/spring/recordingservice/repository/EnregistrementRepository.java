@@ -20,5 +20,7 @@ public interface EnregistrementRepository
             Long sujetId
     );
 
+    boolean existsByCheminStockageEndingWithAndUtilisateurIdNot(String nomFichier, Long utilisateurId);
+
     List<Enregistrement> findByStatut(StatutEnregistrement statut);
 }

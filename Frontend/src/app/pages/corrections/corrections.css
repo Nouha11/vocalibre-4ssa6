@@ -14,6 +14,14 @@ header h2 { margin: .35rem 0 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem); 
 .mesures { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; margin: 1.1rem 0 1.75rem; color: var(--gris); }
 .mesures strong { color: var(--encre); }
 
+.ecoute { margin-bottom: 1.75rem; }
+.ecoute h3 { margin-bottom: .6rem; font-size: 1.1rem; }
+.ecoute h3 span { color: var(--gris); }
+.ecoute audio { width: 100%; }
+.transcription { max-width: 42rem; margin-bottom: 1.25rem; font-size: 1.1rem; line-height: 1.6; }
+del { color: var(--rouge); text-decoration-thickness: 2px; }
+ins { color: var(--vert); font-weight: 600; text-decoration: none; }
+
 .legende { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; color: var(--gris); font-size: .94rem; }
 .legende span, .curseur i { width: 4px; height: 1.6rem; border-radius: 2px; background: var(--voix); }
 .reglages { display: grid; gap: .5rem; margin-bottom: 1.75rem; }

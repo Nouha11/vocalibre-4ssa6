@@ -2,6 +2,8 @@ package tn.esprit.spring.recordingservice.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -45,11 +47,28 @@ public class StockageAudioService {
         }
     }
 
+    // Lire le fichier audio d'un enregistrement (404 s'il n'existe pas, ex. enregistrement cree dans Postman)
+    public Resource lire(String cheminStockage) {
+        Path fichier = trouver(cheminStockage);
+        if (!Files.isRegularFile(fichier)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun fichier audio pour cet enregistrement");
+        }
+        return new FileSystemResource(fichier);
+    }
+
+    public boolean existe(String cheminStockage) {
+        return Files.isRegularFile(trouver(cheminStockage));
+    }
+
+    // On garde seulement le nom du fichier : impossible de sortir du dossier audio
+    private Path trouver(String cheminStockage) {
+        return dossier.resolve(new File(cheminStockage).getName());
+    }
+
     // Supprimer le fichier audio d'un enregistrement (rien a faire s'il n'existe pas)
     public void supprimer(String cheminStockage) {
         try {
-            // on garde seulement le nom du fichier : impossible de sortir du dossier audio
-            Files.deleteIfExists(dossier.resolve(new File(cheminStockage).getName()));
+            Files.deleteIfExists(trouver(cheminStockage));
         } catch (IOException e) {
             log.error("Fichier audio {} non supprime : {}", cheminStockage, e.getMessage());
         }

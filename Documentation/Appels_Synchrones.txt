@@ -29,6 +29,7 @@ LES APPELS
 ----------
 feedback      -> recording       FAIT
     Verifie que l'enregistrement existe et qu'il a ete analyse avant de le corriger.
+    Lit aussi sa langue : un formateur corrige seulement sa langue (claim "langue"), sinon 403.
 
 objectif      -> certification   FAIT
     Recupere la regle du niveau vise (note minimale, nombre de sessions).

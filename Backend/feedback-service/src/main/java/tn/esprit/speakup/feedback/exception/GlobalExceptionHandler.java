@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -47,6 +48,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<Map<String, Object>> conflit(ConflictException e) {
         return corps(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    // Mauvais role, ou enregistrement dans une autre langue que celle du formateur
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> interdit(AccessDeniedException e) {
+        return corps(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     // Contrainte d'unicite (enregistrementId) en cas de requetes simultanees

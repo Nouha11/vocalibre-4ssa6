@@ -1,6 +1,9 @@
 <div class="page">
   <div class="tete">
-    <h1>Corrections</h1>
+    <div>
+      <h1>Corrections</h1>
+      <p class="discret">{{ admin ? 'Toutes les langues' : nomLangue }}</p>
+    </div>
     <button class="second court" (click)="charger()">Actualiser</button>
   </div>
   @if (erreur()) { <p class="avis erreur" role="alert">{{ erreur() }}</p> }
@@ -51,6 +54,31 @@
             </ul>
           }
         </header>
+
+        <section class="ecoute">
+          <h3>La voix de l'apprenant</h3>
+          @if (audio()) { <audio controls [src]="audio()"></audio> }
+          @else { <p class="discret">{{ sansAudio() || 'Chargement du son…' }}</p> }
+        </section>
+
+        @if (rapport(); as r) {
+          <section class="ecoute">
+            <h3>Ce que l'analyse a entendu</h3>
+            @if (simule()) {
+              <p class="discret">Aucun son n'a été analysé&nbsp;: les notes proposées sont simulées.</p>
+            } @else {
+              <p class="transcription" [lang]="r.langue.toLowerCase()">{{ r.transcription.texte || 'Aucune parole entendue.' }}</p>
+              <h3>Erreurs relevées <span>{{ r.erreurs.length }}</span></h3>
+              <ul class="lignes">
+                @for (err of r.erreurs; track $index) {
+                  <li><p>@if (err.correction) { <del>{{ err.extrait }}</del>&ngsp;<ins>{{ err.correction }}</ins> } @else { {{ err.extrait }} }</p><span class="discret petit">{{ err.regle }}</span></li>
+                } @empty {
+                  <li class="discret">Aucune erreur trouvée par l'analyse.</li>
+                }
+              </ul>
+            }
+          </section>
+        }
 
         @if (notes(); as n) {
           <form #f="ngForm">

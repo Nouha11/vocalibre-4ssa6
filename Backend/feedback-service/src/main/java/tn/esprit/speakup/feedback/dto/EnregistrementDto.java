@@ -10,6 +10,7 @@ public record EnregistrementDto(
         Long id,
         Long utilisateurId,
         Long sujetId,
+        String langue,          // FR ou EN
         String nomFichier,
         String cheminStockage,
         Integer dureeSecondes,

@@ -35,7 +35,7 @@ class EnregistrementServiceTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     private EnregistrementService service() {
-        return new EnregistrementService(repository, mock(ConsentementAudioRepository.class), contentClient, outboxService, mapper, stockageAudio);
+        return new EnregistrementService(repository, mock(ConsentementAudioRepository.class), contentClient, outboxService, mapper, stockageAudio, new AccesAudio());
     }
 
     private Enregistrement enregistrement() {
@@ -76,6 +76,16 @@ class EnregistrementServiceTest {
         assertEquals(400, assertThrows(ResponseStatusException.class,
                 () -> service().ajouter(e)).getStatusCode().value());
         verifyNoInteractions(contentClient, repository);
+    }
+
+    // Le nom d'un fichier depose par un autre apprenant ne donne pas acces a sa voix
+    @Test
+    void audioDUnAutreApprenantRefuse409() {
+        when(stockageAudio.existe("a.wav")).thenReturn(true);
+        when(repository.existsByCheminStockageEndingWithAndUtilisateurIdNot("a.wav", 7L)).thenReturn(true);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service().ajouter(enregistrement())).getStatusCode().value());
+        verify(repository, never()).save(any());
     }
 
     // analysis.completed : UPLOADED -> ANALYZED ; un message invalide est ignore

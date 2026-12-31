@@ -3,7 +3,9 @@ package tn.esprit.spring.recordingservice.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import tn.esprit.spring.recordingservice.entity.enums.StatutEvenement;
 import tn.esprit.spring.recordingservice.repository.ConsentementAudioRepository;
 import tn.esprit.spring.recordingservice.repository.EnregistrementRepository;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +36,7 @@ public class EnregistrementService {
     private final EvenementOutboxService evenementOutboxService;
     private final ObjectMapper objectMapper;
     private final StockageAudioService stockageAudio;
+    private final AccesAudio accesAudio;
 
     // Ajouter un enregistrement et créer son événement Outbox
     @Transactional
@@ -46,6 +50,14 @@ public class EnregistrementService {
             );
         }
 
+        // Un fichier audio deja utilise par un autre apprenant ne peut pas etre repris : la voix est personnelle
+        String fichier = new File(enregistrement.getCheminStockage()).getName();
+        if (stockageAudio.existe(fichier) && enregistrementRepository
+                .existsByCheminStockageEndingWithAndUtilisateurIdNot(fichier, enregistrement.getUtilisateurId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ce fichier audio appartient a un autre apprenant");
+        }
+
         // 1. Communication synchrone avec Content Service
         SujetDTO sujet =
                 contentClient.obtenirSujet(enregistrement.getSujetId());
@@ -57,7 +69,8 @@ public class EnregistrementService {
             );
         }
 
-        // 2. Enregistrer l'enregistrement audio
+        // 2. Enregistrer l'enregistrement audio, avec la langue du sujet
+        enregistrement.setLangue(sujet.getLangue());
         Enregistrement enregistrementSauvegarde =
                 enregistrementRepository.save(enregistrement);
 
@@ -114,7 +127,27 @@ public class EnregistrementService {
     }
 
     public Optional<Enregistrement> recupererParId(Long id) {
-        return enregistrementRepository.findById(id);
+        return enregistrementRepository.findById(id).map(this::completerLangue);
+    }
+
+    // La voix de l'apprenant, pour que le formateur l'ecoute avant de noter
+    public Resource lireAudio(Long id) {
+        Enregistrement enregistrement = completerLangue(trouver(id));
+        accesAudio.verifier(enregistrement);
+        return stockageAudio.lire(enregistrement.getCheminStockage());
+    }
+
+    // Les anciens enregistrements n'ont pas de langue : on la demande une fois a content-service
+    private Enregistrement completerLangue(Enregistrement enregistrement) {
+        if (enregistrement.getLangue() != null) {
+            return enregistrement;
+        }
+        try {
+            enregistrement.setLangue(contentClient.obtenirSujet(enregistrement.getSujetId()).getLangue());
+            return enregistrementRepository.save(enregistrement);
+        } catch (FeignException e) {
+            return enregistrement; // sujet supprime ou content-service arrete : la langue reste inconnue
+        }
     }
 
     public List<Enregistrement> recupererParUtilisateur(Long utilisateurId) {
